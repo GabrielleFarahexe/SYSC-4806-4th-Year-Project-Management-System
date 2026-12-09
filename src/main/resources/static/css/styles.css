@@ -363,6 +363,24 @@ h3 { font-size: 1rem; }
     color: var(--text);
 }
 
+/* Buttons side by side in a table row or card, e.g. Edit / Archive / Delete */
+.row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+/* Active / Archived / Deleted switcher on My Projects */
+.tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
 /* ---------- Alerts ---------- */
 
 .alert {

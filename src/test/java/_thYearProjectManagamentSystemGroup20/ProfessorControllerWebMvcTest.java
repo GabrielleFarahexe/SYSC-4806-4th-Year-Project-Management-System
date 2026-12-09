@@ -6,6 +6,8 @@ import _thYearProjectManagamentSystemGroup20.model.Program;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
+import _thYearProjectManagamentSystemGroup20.service.ApplicationService;
+import _thYearProjectManagamentSystemGroup20.service.ProfessorProjectService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,11 +33,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Unit tests for ProfessorController: only the web layer is loaded, and
- * ProjectRepository is a Mockito mock, so no database is involved.
+ * the repository and services are Mockito mocks, so no database is involved.
  */
 @WebMvcTest(ProfessorController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "PROFESSOR")
+@WithMockUser(username = "prof", roles = "PROFESSOR")
 class ProfessorControllerWebMvcTest {
 
     @Autowired
@@ -44,13 +46,19 @@ class ProfessorControllerWebMvcTest {
     @MockitoBean
     private ProjectRepository projectRepository;
 
+    @MockitoBean
+    private ProfessorProjectService professorProjectService;
+
+    @MockitoBean
+    private ApplicationService applicationService;
+
     @Test
     void dashboardPutsRepositoryCountsInModel() throws Exception {
         Project recent = new Project("Drone Swarm", "Coordinate drones", Set.of(Program.SOFTWARE_ENGINEERING), 3);
         recent.setCreatedAt(LocalDateTime.of(2026, 11, 1, 10, 0));
-        when(projectRepository.countByStatusNot(ProjectStatus.DELETED)).thenReturn(7L);
-        when(projectRepository.countByStatus(ProjectStatus.ACTIVE)).thenReturn(4L);
-        when(projectRepository.findTop5ByStatusNotOrderByCreatedAtDesc(ProjectStatus.DELETED))
+        when(projectRepository.countByOwnerUsernameAndStatusNot("prof", ProjectStatus.DELETED)).thenReturn(7L);
+        when(projectRepository.countByOwnerUsernameAndStatus("prof", ProjectStatus.ACTIVE)).thenReturn(4L);
+        when(projectRepository.findTop5ByOwnerUsernameAndStatusNotOrderByCreatedAtDesc("prof", ProjectStatus.DELETED))
                 .thenReturn(List.of(recent));
 
         mockMvc.perform(get("/professor"))
@@ -80,6 +88,7 @@ class ProfessorControllerWebMvcTest {
                         .param("id", "99")
                         .param("status", "DELETED")
                         .param("createdAt", "2020-01-01T00:00")
+                        .param("ownerUsername", "someone-else")
                         .param("title", "AI Tutor")
                         .param("description", "An intelligent tutoring system")
                         .param("requiredStudents", "4"))
@@ -92,6 +101,7 @@ class ProfessorControllerWebMvcTest {
         assertThat(saved.getValue().getId()).isNull();
         assertThat(saved.getValue().getStatus()).isEqualTo(ProjectStatus.ACTIVE);
         assertThat(saved.getValue().getCreatedAt()).isNull();
+        assertThat(saved.getValue().getOwnerUsername()).isEqualTo("prof");
     }
 
     @Test
@@ -112,5 +122,43 @@ class ProfessorControllerWebMvcTest {
     void studentCannotAccessProfessorPages() throws Exception {
         mockMvc.perform(get("/professor"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void archiveCallsServiceAndReturnsToActiveTab() throws Exception {
+        Project project = new Project("Drone Swarm", "Coordinate drones", Set.of(), 3);
+        when(professorProjectService.archive(3L, "prof")).thenReturn(project);
+
+        mockMvc.perform(post("/professor/projects/3/archive").with(csrf()))
+                .andExpect(redirectedUrl("/professor/projects?status=ACTIVE"))
+                .andExpect(flash().attribute("successMessage", "Project \"Drone Swarm\" was archived."));
+    }
+
+    @Test
+    void actionOnSomeoneElsesProjectShowsError() throws Exception {
+        when(professorProjectService.delete(3L, "prof")).thenThrow(new IllegalArgumentException("Project not found."));
+
+        mockMvc.perform(post("/professor/projects/3/delete").with(csrf()))
+                .andExpect(redirectedUrl("/professor/projects?status=ACTIVE"))
+                .andExpect(flash().attribute("errorMessage", "Project not found."));
+    }
+
+    @Test
+    void acceptFromDashboardRedirectsBackToDashboard() throws Exception {
+        Project project = new Project("Drone Swarm", "Coordinate drones", Set.of(), 3);
+        when(applicationService.accept(9L, "prof"))
+                .thenReturn(new _thYearProjectManagamentSystemGroup20.model.Application("student", project));
+
+        mockMvc.perform(post("/professor/applications/9/accept").param("from", "dashboard").with(csrf()))
+                .andExpect(redirectedUrl("/professor"))
+                .andExpect(flash().attribute("successMessage", "student was accepted to Drone Swarm."));
+    }
+
+    @Test
+    void redirectTargetCannotBeChosenFreely() throws Exception {
+        when(applicationService.reject(9L, "prof")).thenThrow(new IllegalStateException("already"));
+
+        mockMvc.perform(post("/professor/applications/9/reject").param("from", "https://evil.example").with(csrf()))
+                .andExpect(redirectedUrl("/professor/applications"));
     }
 }

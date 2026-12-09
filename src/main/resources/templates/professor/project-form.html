@@ -1,19 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Add Project')}"></head>
+<head th:replace="~{fragments/layout :: head(${project.id != null} ? 'Edit Project' : 'Add Project')}"></head>
 <body>
 <div class="app">
-    <aside th:replace="~{fragments/layout :: sidebar('professor', 'new-project')}"></aside>
+    <aside th:replace="~{fragments/layout :: sidebar('professor', ${project.id != null} ? 'projects' : 'new-project')}"></aside>
 
     <div class="app-main">
         <header th:replace="~{fragments/layout :: topbar('Professor')}"></header>
 
         <main class="content">
             <div class="page-header">
-                <h1>Add New Project</h1>
+                <h1 th:text="${project.id != null} ? 'Edit Project' : 'Add New Project'">Add New Project</h1>
             </div>
 
-            <form class="card" th:action="@{/professor/projects}" th:object="${project}" method="post">
+            <form class="card" th:object="${project}" method="post"
+                  th:action="${project.id != null} ? @{/professor/projects/{id}(id=${project.id})} : @{/professor/projects}">
 
                 <div class="field">
                     <label for="title">Project Title</label>
@@ -50,7 +51,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <a th:href="@{/professor}" class="button secondary">Cancel</a>
+                    <a th:href="${project.id != null} ? @{/professor/projects} : @{/professor}" class="button secondary">Cancel</a>
                     <button type="submit" class="button">Save Project</button>
                 </div>
             </form>

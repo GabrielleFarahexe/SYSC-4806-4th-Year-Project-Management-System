@@ -16,10 +16,14 @@ import java.util.Set;
 @Configuration
 public class SampleDataLoader {
 
+        // The demo professor login from UserDataLoader owns the sample projects
+        static final String DEMO_PROFESSOR = "professor";
+
         @Bean
         CommandLineRunner loadSampleData(ProjectRepository repository) {
                 return args -> {
                         if (repository.count() > 0) {
+                                assignUnownedProjects(repository);
                                 return;
                         }
 
@@ -44,7 +48,17 @@ public class SampleDataLoader {
                                         "Old topic that students should not see.", Set.of(), 3);
                         archived.setStatus(ProjectStatus.ARCHIVED);
                         repository.save(archived);
+
+                        assignUnownedProjects(repository);
                 };
+        }
+
+        // Projects saved before projects had an owner (and the samples above) go to
+        // the demo professor, so they show up on a professor dashboard
+        private static void assignUnownedProjects(ProjectRepository repository) {
+                List<Project> unowned = repository.findByOwnerUsernameIsNull();
+                unowned.forEach(project -> project.setOwnerUsername(DEMO_PROFESSOR));
+                repository.saveAll(unowned);
         }
 
         @Bean
