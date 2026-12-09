@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import static org.hamcrest.Matchers.not;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,9 +35,12 @@ class CoordinatorViewControllerTest {
 
     @Test
     void dashboardShowsStudentCountsAndQuickActions() throws Exception {
-        studentRepository.save(new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true));
-        studentRepository.save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
-        studentRepository.save(new Student("101200003", "Alice Bob", "alice@cmail.carleton.ca", "Sotware Engineering", false));
+        studentRepository
+                .save(new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true));
+        studentRepository
+                .save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
+        studentRepository
+                .save(new Student("101200003", "Alice Bob", "alice@cmail.carleton.ca", "Sotware Engineering", false));
 
         mockMvc.perform(get("/coordinator/dashboard"))
                 .andExpect(status().isOk())
@@ -49,9 +53,9 @@ class CoordinatorViewControllerTest {
                 .andExpect(content().string(containsString("Projects")))
                 .andExpect(content().string(containsString("Presentations Scheduled")))
                 .andExpect(content().string(containsString("Find Students without Project")))
-                .andExpect(content().string(containsString("Allocate Presentations")))
-                .andExpect(content().string(containsString("Set Report Deadline")))
-                .andExpect(content().string(containsString("Send Reminder Emails")));
+                .andExpect(content().string(not(containsString("Allocate Presentations"))))
+                .andExpect(content().string(not(containsString("Set Report Deadline"))))
+                .andExpect(content().string(not(containsString("Send Reminder Emails"))));
     }
 
     @Test

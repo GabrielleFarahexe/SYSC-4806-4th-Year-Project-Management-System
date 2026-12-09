@@ -1,21 +1,27 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Coordinator Dashboard</title>
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: #f4f6f9;
             color: #1f2937;
         }
+
         .layout {
             display: flex;
             min-height: 100vh;
         }
+
         .sidebar {
             width: 220px;
             background: #1E3A5FFF;
@@ -23,6 +29,7 @@
             padding: 20px 0;
             flex-shrink: 0;
         }
+
         .sidebar-brand {
             display: flex;
             align-items: center;
@@ -34,6 +41,7 @@
             margin-bottom: 12px;
             color: #ffffff;
         }
+
         .sidebar a {
             display: flex;
             align-items: center;
@@ -43,10 +51,13 @@
             text-decoration: none;
             font-size: 0.95rem;
         }
-        .sidebar a:hover, .sidebar a.active {
+
+        .sidebar a:hover,
+        .sidebar a.active {
             background: rgba(255, 255, 255, 0.12);
             color: #ffffff;
         }
+
         .icon {
             width: 18px;
             height: 18px;
@@ -57,12 +68,14 @@
             stroke-linecap: round;
             stroke-linejoin: round;
         }
+
         .main-wrapper {
             flex: 1;
             display: flex;
             flex-direction: column;
             min-width: 0;
         }
+
         .topbar {
             height: 56px;
             background: #ffffff;
@@ -72,11 +85,13 @@
             justify-content: flex-end;
             align-items: center;
         }
+
         .topbar-right {
             display: flex;
             align-items: center;
             gap: 18px;
         }
+
         .user-profile {
             display: flex;
             align-items: center;
@@ -84,6 +99,7 @@
             font-size: 0.9rem;
             color: #0f172a;
         }
+
         .user-avatar {
             width: 28px;
             height: 28px;
@@ -96,12 +112,15 @@
             align-items: center;
             justify-content: center;
         }
+
         .user-role {
             color: #64748b;
         }
+
         .logout-form {
             margin: 0;
         }
+
         .logout-btn {
             background: none;
             border: none;
@@ -111,28 +130,34 @@
             color: #334155;
             cursor: pointer;
         }
+
         .logout-btn:hover {
             color: #0f172a;
             text-decoration: underline;
         }
+
         .main-content {
             flex: 1;
             padding: 28px 36px;
         }
+
         .page-header {
             margin-bottom: 20px;
         }
+
         .page-header h1 {
             margin: 0;
             font-size: 1.75rem;
             color: #1f2937;
         }
+
         .metrics {
             display: grid;
             grid-template-columns: repeat(4, minmax(150px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
+
         .metric-card {
             background: #ffffff;
             border-radius: 10px;
@@ -140,22 +165,27 @@
             text-align: center;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
         }
+
         .metric-card.alert {
             background: #fef2f2;
         }
+
         .metric-value {
             font-size: 2rem;
             font-weight: 700;
             color: #1d4ed8;
             margin-bottom: 6px;
         }
+
         .metric-card.alert .metric-value {
             color: #dc2626;
         }
+
         .metric-label {
             font-size: 0.9rem;
             color: #4b5563;
         }
+
         .card {
             background: #ffffff;
             border-radius: 10px;
@@ -163,14 +193,18 @@
             margin-bottom: 22px;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
         }
-        .card h2, .card h3 {
+
+        .card h2,
+        .card h3 {
             margin-top: 0;
         }
+
         .quick-actions {
             display: grid;
             grid-template-columns: repeat(2, minmax(220px, 1fr));
             gap: 14px;
         }
+
         .action-btn {
             display: flex;
             align-items: center;
@@ -183,139 +217,122 @@
             font-weight: 600;
             text-decoration: none;
         }
+
         .action-btn:hover {
             background: #eff6ff;
             border-color: #93c5fd;
         }
+
         @media (max-width: 900px) {
-            .metrics { grid-template-columns: repeat(2, 1fr); }
-            .quick-actions { grid-template-columns: 1fr; }
-            .layout { flex-direction: column; }
-            .sidebar { width: 100%; }
-            .topbar { padding: 12px 20px; }
-            .main-content { padding: 20px; }
+            .metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .topbar {
+                padding: 12px 20px;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
         }
     </style>
 </head>
+
 <body>
-<div class="layout">
-    <aside class="sidebar">
-        <div class="sidebar-brand">
-            <svg class="icon" viewBox="0 0 24 24">
-                <line x1="3" y1="6" x2="21" y2="6"/>
-                <line x1="3" y1="12" x2="21" y2="12"/>
-                <line x1="3" y1="18" x2="21" y2="18"/>
-            </svg>
-            <span>4th Year Project</span>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+                <span>4th Year Project</span>
+            </div>
+            <a th:href="@{/coordinator/dashboard}" class="active">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+                </svg>
+                <span>Dashboard</span>
+            </a>
+            <a th:href="@{/coordinator/students}">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>Students</span>
+            </a>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-right">
+                    <div class="user-profile">
+                        <span class="user-avatar"
+                            th:text="${username != null and !#strings.isEmpty(username)} ? ${#strings.toUpperCase(#strings.substring(username, 0, 1))} : 'C'">C</span>
+                        <strong th:text="${username ?: 'coordinator'}">coordinator</strong>
+                        <span class="user-role">(Coordinator)</span>
+                    </div>
+                    <form th:action="@{/logout}" method="post" class="logout-form">
+                        <button type="submit" class="logout-btn">Log out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="main-content">
+                <div class="page-header">
+                    <h1 th:text="'Welcome, ' + (${username ?: 'coordinator'})">Welcome, coordinator</h1>
+                </div>
+
+                <section class="metrics">
+                    <div class="metric-card">
+                        <div class="metric-value" th:text="${totalStudents ?: 0}">0</div>
+                        <div class="metric-label">Total Students</div>
+                    </div>
+                    <div class="metric-card alert">
+                        <div class="metric-value" th:text="${unassignedCount ?: 0}">0</div>
+                        <div class="metric-label">Students without Project</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" th:text="${availableProjectCount ?: 0}">0</div>
+                        <div class="metric-label">Available Projects</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" th:text="${presentationsScheduled ?: 0}">0</div>
+                        <div class="metric-label">Presentations Scheduled</div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Quick Actions</h2>
+                    <div class="quick-actions">
+                        <a th:href="@{/coordinator/students/unassigned}" class="action-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                            <span>Find Students without Project</span>
+                        </a>
+                    </div>
+                </section>
+            </main>
         </div>
-        <a th:href="@{/coordinator/dashboard}" class="active">
-            <svg class="icon" viewBox="0 0 24 24">
-                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
-            </svg>
-            <span>Dashboard</span>
-        </a>
-        <a th:href="@{/student/projects}">
-            <svg class="icon" viewBox="0 0 24 24">
-                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            </svg>
-            <span>Projects</span>
-        </a>
-        <a th:href="@{/coordinator/students}">
-            <svg class="icon" viewBox="0 0 24 24">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            <span>Students</span>
-        </a>
-        <a th:href="@{/availability}">
-            <svg class="icon" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="18" rx="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-            <span>Presentations</span>
-        </a>
-    </aside>
-
-    <div class="main-wrapper">
-        <header class="topbar">
-            <div class="topbar-right">
-                <div class="user-profile">
-                    <span class="user-avatar"
-                          th:text="${username != null and !#strings.isEmpty(username)} ? ${#strings.toUpperCase(#strings.substring(username, 0, 1))} : 'C'">C</span>
-                    <strong th:text="${username ?: 'coordinator'}">coordinator</strong>
-                    <span class="user-role">(Coordinator)</span>
-                </div>
-                <form th:action="@{/logout}" method="post" class="logout-form">
-                    <button type="submit" class="logout-btn">Log out</button>
-                </form>
-            </div>
-        </header>
-
-        <main class="main-content">
-            <div class="page-header">
-                <h1 th:text="'Welcome, ' + (${username ?: 'coordinator'})">Welcome, coordinator</h1>
-            </div>
-
-            <section class="metrics">
-                <div class="metric-card">
-                    <div class="metric-value" th:text="${totalStudents ?: 0}">0</div>
-                    <div class="metric-label">Total Students</div>
-                </div>
-                <div class="metric-card alert">
-                    <div class="metric-value" th:text="${unassignedCount ?: 0}">0</div>
-                    <div class="metric-label">Students without Project</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-value" th:text="${availableProjectCount ?: 0}">0</div>
-                    <div class="metric-label">Available Projects</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-value" th:text="${presentationsScheduled ?: 0}">0</div>
-                    <div class="metric-label">Presentations Scheduled</div>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>Quick Actions</h2>
-                <div class="quick-actions">
-                    <a th:href="@{/coordinator/students/unassigned}" class="action-btn">
-                        <svg class="icon" viewBox="0 0 24 24">
-                            <circle cx="11" cy="11" r="8"/>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                        </svg>
-                        <span>Find Students without Project</span>
-                    </a>
-                    <a th:href="@{/availability}" class="action-btn">
-                        <svg class="icon" viewBox="0 0 24 24">
-                            <rect x="3" y="4" width="18" height="18" rx="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        <span>Allocate Presentations</span>
-                    </a>
-                    <a th:href="@{/coordinator/deadlines}" class="action-btn">
-                        <svg class="icon" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9"/>
-                            <polyline points="12 7 12 12 15 15"/>
-                        </svg>
-                        <span>Set Report Deadline</span>
-                    </a>
-                    <a th:href="@{/coordinator/reminders}" class="action-btn">
-                        <svg class="icon" viewBox="0 0 24 24">
-                            <rect x="2" y="4" width="20" height="16" rx="2"/>
-                            <polyline points="22 6 12 13 2 6"/>
-                        </svg>
-                        <span>Send Reminder Emails</span>
-                    </a>
-                </div>
-            </section>
-        </main>
     </div>
-</div>
 </body>
+
 </html>
