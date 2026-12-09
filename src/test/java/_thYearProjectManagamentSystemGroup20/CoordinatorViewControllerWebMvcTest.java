@@ -55,8 +55,10 @@ class CoordinatorViewControllerWebMvcTest {
                 .andExpect(model().attribute("totalStudents", 3L))
                 .andExpect(model().attribute("availableProjectCount", 5L))
                 .andExpect(content().string(matchesPattern(
-                        "(?s).*<div class=\"metric-value\">5</div>\\s*<div class=\"metric-label\">Available Projects</div>.*")))
+                        "(?s).*<div class=\"stat-value\">5</div>\\s*<div class=\"stat-label\">Available Projects</div>.*")))
                 .andExpect(content().string(containsString("href=\"/coordinator/students\"")))
+                .andExpect(content().string(containsString("href=\"/css/styles.css\"")))
+                .andExpect(content().string(containsString("href=\"/coordinator/about\"")))
                 .andExpect(model().attribute("unassignedCount", 1L))
                 .andExpect(model().attribute("unassignedStudents", unassigned));
     }
