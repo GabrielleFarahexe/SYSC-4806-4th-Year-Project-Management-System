@@ -68,12 +68,10 @@ public class CoordinatorViewController {
         return "coordinator/unassigned-students";
     }
 
-    @PostMapping("/students/{id}/remind")
+    @PostMapping("/coordinator/students/{id}/remind")
     public String sendReminder(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-        studentRepository.findById(id).ifPresent(student ->
-                redirectAttributes.addFlashAttribute("reminderMessage",
-                        "Reminder sent to " + student.getName() + " (" + student.getEmail() + ")")
-        );
+        studentRepository.findById(id).ifPresent(student -> redirectAttributes.addFlashAttribute("reminderMessage",
+                "Reminder sent to " + student.getName() + " (" + student.getEmail() + ")"));
         return "redirect:/coordinator/students/unassigned";
     }
 }
