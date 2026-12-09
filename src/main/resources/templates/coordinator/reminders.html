@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Send Reminder to Students')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('coordinator', 'reminders')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Coordinator')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <h1>Send Reminder to Students</h1>
+                <a th:href="@{/coordinator/dashboard}" class="button secondary">Back to Dashboard</a>
+            </div>
+
+            <p class="alert alert-success"
+               th:if="${reminderMessage != null and !#strings.isEmpty(reminderMessage)}"
+               th:text="${reminderMessage}"></p>
+
+            <p class="alert alert-error"
+               th:if="${errorMessage != null and !#strings.isEmpty(errorMessage)}"
+               th:text="${errorMessage}"></p>
+
+            <section class="card">
+                <p class="muted" th:if="${#lists.isEmpty(unassignedStudents)}">
+                    Every student currently has a project assigned.
+                </p>
+
+                <form th:action="@{/coordinator/reminders}"
+                      method="post"
+                      th:unless="${#lists.isEmpty(unassignedStudents)}">
+
+                    <div class="field">
+                        <label>To</label>
+                        <div class="checkbox-list">
+                            <label class="checkbox-item" th:each="student : ${unassignedStudents}">
+                                <input type="checkbox"
+                                       name="studentIds"
+                                       th:value="${student.id}"
+                                       checked="checked"/>
+                                <span>
+                                    <span th:text="${student.name}">Student Name</span>
+                                    (<span th:text="${student.email}">student@university.ca</span>)
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="subject">Subject</label>
+                        <input id="subject"
+                               name="subject"
+                               type="text"
+                               th:value="${subject}"
+                               required/>
+                    </div>
+
+                    <div class="field">
+                        <label for="message">Message</label>
+                        <textarea id="message"
+                                  name="message"
+                                  rows="7"
+                                  th:text="${message}"
+                                  required></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button">Send Message</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

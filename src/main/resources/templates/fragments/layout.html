@@ -68,11 +68,18 @@
             <svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
             Dashboard
         </a>
-        <a th:href="@{/coordinator/students}" th:classappend="${active == 'students'} ? 'active'"
+        <a th:href="@{/coordinator/students/unassigned}" th:classappend="${active == 'students'} ? 'active'"
            th:aria-current="${active == 'students'} ? 'page' : null">
             <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>
             Students
         </a>
+        <a th:href="@{/coordinator/reminders}"
+           th:classappend="${active == 'reminders'} ? 'active'"
+           th:aria-current="${active == 'reminders'} ? 'page' : null">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Messages
+        </a>
+
         <a th:replace="~{fragments/layout :: aboutLink(${role}, ${active})}"></a>
     </nav>
 </aside>

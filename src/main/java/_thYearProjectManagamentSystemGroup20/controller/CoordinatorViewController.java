@@ -1,5 +1,6 @@
 package _thYearProjectManagamentSystemGroup20.controller;
 
+import _thYearProjectManagamentSystemGroup20.Reminders.ReminderService;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import _thYearProjectManagamentSystemGroup20.model.Student;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
@@ -9,6 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -19,17 +21,21 @@ import java.util.stream.StreamSupport;
 public class CoordinatorViewController {
     private final StudentRepository studentRepository;
     private final ProjectRepository projectRepository;
+    private final ReminderService reminderService;
 
-    public CoordinatorViewController(StudentRepository studentRepository, ProjectRepository projectRepository) {
+    public CoordinatorViewController(StudentRepository studentRepository,
+                                     ProjectRepository projectRepository,
+                                     ReminderService reminderService) {
         this.studentRepository = studentRepository;
         this.projectRepository = projectRepository;
+        this.reminderService = reminderService;
     }
 
     @GetMapping("/coordinator/dashboard")
     public String index(Model model, Principal principal) {
         long totalStudents = studentRepository.count();
         long unassignedCount = studentRepository.countByAssigned(false);
-        List<Student> unassignedStudents = studentRepository.findByAssigned(false);
+        List<Student> unassignedStudents = reminderService.getUnassignedStudentsFromDb();
         long availableProjectCount = projectRepository.countByStatus(ProjectStatus.ACTIVE);
 
         model.addAttribute("totalStudents", totalStudents);
@@ -61,7 +67,7 @@ public class CoordinatorViewController {
 
     @GetMapping("/coordinator/students/unassigned")
     public String unassignedStudents(Model model, Principal principal) {
-        model.addAttribute("unassignedStudents", studentRepository.findByAssigned(false));
+        model.addAttribute("unassignedStudents", reminderService.getUnassignedStudentsFromDb());
         if (principal != null) {
             model.addAttribute("username", principal.getName());
         }
@@ -70,8 +76,44 @@ public class CoordinatorViewController {
 
     @PostMapping("/coordinator/students/{id}/remind")
     public String sendReminder(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-        studentRepository.findById(id).ifPresent(student -> redirectAttributes.addFlashAttribute("reminderMessage",
-                "Reminder sent to " + student.getName() + " (" + student.getEmail() + ")"));
+        int sent = reminderService.sendReminders(List.of(id), null, null);
+        if (sent > 0) {
+            studentRepository.findById(id).ifPresent(student -> redirectAttributes.addFlashAttribute(
+                    "reminderMessage",
+                    "Message sent to " + student.getName() + " (" + student.getEmail() + ")"
+            ));
+        }
         return "redirect:/coordinator/students/unassigned";
+    }
+
+    @GetMapping("/coordinator/reminders")
+    public String reminders(Model model, Principal principal) {
+        model.addAttribute("unassignedStudents", reminderService.getUnassignedStudentsFromDb());
+        model.addAttribute("subject", ReminderService.DEFAULT_SUBJECT);
+        model.addAttribute("message", ReminderService.DEFAULT_MESSAGE);
+        if (principal != null) {
+            model.addAttribute("username", principal.getName());
+        }
+        return "coordinator/reminders";
+    }
+
+    @PostMapping("/coordinator/reminders")
+    public String sendBulkReminders(@RequestParam(name = "studentIds", required = false) List<Long> studentIds,
+                                    @RequestParam(name = "subject", required = false) String subject,
+                                    @RequestParam(name = "message", required = false) String message,
+                                    RedirectAttributes redirectAttributes) {
+        if (studentIds == null || studentIds.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one student.");
+            redirectAttributes.addFlashAttribute("subject", subject);
+            redirectAttributes.addFlashAttribute("message", message);
+            return "redirect:/coordinator/reminders";
+        }
+
+        int sentCount = reminderService.sendReminders(studentIds, subject, message);
+        redirectAttributes.addFlashAttribute(
+                "reminderMessage",
+                "Message sent to " + sentCount + " student(s)."
+        );
+        return "redirect:/coordinator/reminders";
     }
 }
