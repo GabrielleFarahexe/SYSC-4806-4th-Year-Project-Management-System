@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
+import _thYearProjectManagamentSystemGroup20.service.ApplicationService;
 import java.util.List;
 import java.util.Set;
 
@@ -39,6 +39,9 @@ class StudentProjectControllerWebMvcTest {
     private static Project project(String title, int students) {
         return new Project(title, "Description of " + title, Set.of(), students);
     }
+
+    @MockitoBean
+    private ApplicationService applicationService;
 
     @Test
     void dashboardSumsSpotsAndShowsFirstThreeProjects() throws Exception {
