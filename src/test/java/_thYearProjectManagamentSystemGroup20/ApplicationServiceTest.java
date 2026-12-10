@@ -59,7 +59,7 @@ class ApplicationServiceTest {
         when(applicationRepository.countByProjectAndStatusNot(project, ApplicationStatus.REJECTED)).thenReturn(1L);
         when(applicationRepository.save(any(Application.class))).thenAnswer(call -> call.getArgument(0));
 
-        Application application = service.apply("student", 1L);
+        Application application = service.apply("student", 1L, false);
 
         assertEquals("student", application.getStudentUsername());
         assertEquals(project, application.getProject());
@@ -70,7 +70,7 @@ class ApplicationServiceTest {
         when(applicationRepository.findByStudentUsername("student"))
                 .thenReturn(Optional.of(new Application("student", project(2))));
 
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L));
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L, false));
 
         assertEquals("You have already applied to a project.", e.getMessage());
         verify(applicationRepository, never()).save(any());
@@ -83,7 +83,7 @@ class ApplicationServiceTest {
         when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
         when(applicationRepository.countByProjectAndStatusNot(project, ApplicationStatus.REJECTED)).thenReturn(2L);
 
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L));
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L, false));
 
         assertEquals("This project is full.", e.getMessage());
         verify(applicationRepository, never()).save(any());
@@ -96,7 +96,7 @@ class ApplicationServiceTest {
         when(applicationRepository.findByStudentUsername("student")).thenReturn(Optional.empty());
         when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
 
-        assertThrows(IllegalArgumentException.class, () -> service.apply("student", 1L));
+        assertThrows(IllegalArgumentException.class, () -> service.apply("student", 1L, false));
         verify(applicationRepository, never()).save(any());
     }
 
@@ -105,7 +105,7 @@ class ApplicationServiceTest {
         when(applicationRepository.findByStudentUsername("student")).thenReturn(Optional.empty());
         when(projectRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.apply("student", 99L));
+        assertThrows(IllegalArgumentException.class, () -> service.apply("student", 99L, false));
     }
 
     @Test
@@ -128,7 +128,7 @@ class ApplicationServiceTest {
         when(projectRepository.findById(2L)).thenReturn(Optional.of(other));
         when(applicationRepository.save(any(Application.class))).thenAnswer(call -> call.getArgument(0));
 
-        Application application = service.apply("student", 2L);
+        Application application = service.apply("student", 2L, false);
 
         assertEquals(other, application.getProject());
         assertTrue(application.isPending());
@@ -143,7 +143,7 @@ class ApplicationServiceTest {
         when(applicationRepository.findByStudentUsername("student")).thenReturn(Optional.of(rejected));
         when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
 
-        assertThrows(IllegalStateException.class, () -> service.apply("student", 1L));
+        assertThrows(IllegalStateException.class, () -> service.apply("student", 1L, false));
         verify(applicationRepository, never()).delete(any());
         verify(applicationRepository, never()).save(any());
     }
@@ -156,12 +156,13 @@ class ApplicationServiceTest {
         AppUser user = new AppUser("student", "pw", Set.of(Role.STUDENT));
         user.setStudentNumber("101200001");
         Student student = new Student("101200001", "Maya", "maya@example.com", "Software Engineering", false);
+        when(projectRepository.findByApplicationIdForUpdate(5L)).thenReturn(Optional.of(application.getProject()));
         when(applicationRepository.findById(5L)).thenReturn(Optional.of(application));
         when(appUserRepository.findByUsername("student")).thenReturn(Optional.of(user));
         when(studentRepository.findByStudentNumber("101200001")).thenReturn(Optional.of(student));
         when(applicationRepository.save(any(Application.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.accept(5L, "prof");
+        service.accept(5L, "prof", false);
 
         assertEquals(ApplicationStatus.ACCEPTED, application.getStatus());
         assertTrue(student.isAssigned());
@@ -170,19 +171,20 @@ class ApplicationServiceTest {
     @Test
     void professorRejectsPendingApplication() {
         Application application = new Application("student", project(2));
+        when(projectRepository.findByApplicationIdForUpdate(5L)).thenReturn(Optional.of(application.getProject()));
         when(applicationRepository.findById(5L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(any(Application.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.reject(5L, "prof");
+        service.reject(5L, "prof", false);
 
         assertEquals(ApplicationStatus.REJECTED, application.getStatus());
     }
 
     @Test
     void professorCannotDecideOnAnotherProfessorsApplication() {
-        when(applicationRepository.findById(5L)).thenReturn(Optional.of(new Application("student", project(2))));
+        when(projectRepository.findByApplicationIdForUpdate(5L)).thenReturn(Optional.of(project(2)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.accept(5L, "someone-else"));
+        assertThrows(IllegalArgumentException.class, () -> service.accept(5L, "someone-else", false));
         verify(applicationRepository, never()).save(any());
     }
 
@@ -190,9 +192,10 @@ class ApplicationServiceTest {
     void decidedApplicationCannotBeChanged() {
         Application application = new Application("student", project(2));
         application.setStatus(ApplicationStatus.ACCEPTED);
+        when(projectRepository.findByApplicationIdForUpdate(5L)).thenReturn(Optional.of(application.getProject()));
         when(applicationRepository.findById(5L)).thenReturn(Optional.of(application));
 
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.reject(5L, "prof"));
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.reject(5L, "prof", false));
 
         assertEquals("This application was already accepted.", e.getMessage());
         assertEquals(ApplicationStatus.ACCEPTED, application.getStatus());

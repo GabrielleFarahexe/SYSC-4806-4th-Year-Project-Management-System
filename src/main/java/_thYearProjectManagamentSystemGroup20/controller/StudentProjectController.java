@@ -7,6 +7,7 @@ import _thYearProjectManagamentSystemGroup20.service.ApplicationService;
 import _thYearProjectManagamentSystemGroup20.service.ProjectService;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +32,7 @@ public class StudentProjectController {
     @GetMapping("/student/dashboard")
     public String viewDashboard(Model model, Authentication authentication) {
 
-        List<Project> projects = projectService.getActiveProjects();
+        List<Project> projects = projectService.getActiveProjects(isDemo(authentication));
 
         int totalSpots = 0;
         for (Project project : projects) {
@@ -39,10 +40,11 @@ public class StudentProjectController {
         }
 
         model.addAttribute("totalProjects", projects.size());
-        model.addAttribute("totalPrograms", projectService.getProgramsInUse().size());
+        model.addAttribute("totalPrograms", projectService.getProgramsInUse(isDemo(authentication)).size());
         model.addAttribute("totalSpots", totalSpots);
         model.addAttribute("featuredProjects", projects.subList(0, Math.min(3, projects.size())));
-        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName()).orElse(null));
+        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName())
+                .filter(application -> application.getProject().isDemoProject() == isDemo(authentication)).orElse(null));
 
         return "student/dashboard";
     }
@@ -52,14 +54,15 @@ public class StudentProjectController {
             @RequestParam(required = false) String program,
             Model model, Authentication authentication) {
 
-        List<Project> projects = projectService.searchProjects(keyword, program);
+        List<Project> projects = projectService.searchProjects(keyword, program, isDemo(authentication));
 
         model.addAttribute("projects", projects);
         model.addAttribute("programs", Program.values());
         model.addAttribute("keyword", keyword);
         model.addAttribute("selectedProgram", program);
         model.addAttribute("spotsLeft", applicationService.spotsLeft(projects));
-        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName()).orElse(null));
+        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName())
+                .filter(application -> application.getProject().isDemoProject() == isDemo(authentication)).orElse(null));
 
         return "student/projects";
     }
@@ -69,12 +72,15 @@ public class StudentProjectController {
     public String apply(@PathVariable Long id, Authentication authentication,
             RedirectAttributes redirectAttributes) {
         try {
-            Application application = applicationService.apply(authentication.getName(), id);
+            Application application = applicationService.apply(authentication.getName(), id, isDemo(authentication));
             redirectAttributes.addFlashAttribute("success",
                     "You applied to " + application.getProject().getTitle() + ".");
         } catch (IllegalStateException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/student/projects";
+    }
+    private boolean isDemo(Authentication authentication) {
+        return AuthorityUtils.authorityListToSet(authentication.getAuthorities()).contains("ROLE_ADMIN");
     }
 }

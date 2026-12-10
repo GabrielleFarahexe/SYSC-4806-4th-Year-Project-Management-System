@@ -3,9 +3,10 @@ package _thYearProjectManagamentSystemGroup20;
 import _thYearProjectManagamentSystemGroup20.config.SecurityConfig;
 import _thYearProjectManagamentSystemGroup20.controller.CoordinatorViewController;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
-import _thYearProjectManagamentSystemGroup20.model.Student;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
 import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
+import _thYearProjectManagamentSystemGroup20.service.CoordinatorStudentService;
+import _thYearProjectManagamentSystemGroup20.service.CoordinatorStudentService.StudentRow;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,14 +41,18 @@ class CoordinatorViewControllerWebMvcTest {
     @MockitoBean
     private ProjectRepository projectRepository;
 
+    @MockitoBean
+    private CoordinatorStudentService roster;
+
     @Test
     void dashboardShowsStudentAndAvailableProjectCounts() throws Exception {
-        List<Student> unassigned = List.of(
-                new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Software Engieering", false));
-        when(studentRepository.count()).thenReturn(3L);
-        when(projectRepository.countByStatus(ProjectStatus.ACTIVE)).thenReturn(5L);
-        when(studentRepository.countByAssigned(false)).thenReturn(1L);
-        when(studentRepository.findByAssigned(false)).thenReturn(unassigned);
+        List<StudentRow> unassigned = List.of(
+                new StudentRow(2L, "John Doe", "Software Engineering", false, null));
+        when(roster.listStudents(false, "user")).thenReturn(List.of(
+                new StudentRow(1L, "Jane Doe", "Software Engineering", true, "Drone Swarm"),
+                unassigned.getFirst(),
+                new StudentRow(3L, "Alice", "Computer Systems", true, "Campus Tracker")));
+        when(projectRepository.countByDemoProjectAndStatus(false, ProjectStatus.ACTIVE)).thenReturn(5L);
 
         mockMvc.perform(get("/coordinator/dashboard"))
                 .andExpect(status().isOk())
@@ -65,16 +70,16 @@ class CoordinatorViewControllerWebMvcTest {
 
     @Test
     void studentsPageShowsEachStudentWithTheirProjectStatus() throws Exception {
-        when(studentRepository.findAll()).thenReturn(List.of(
-                new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true),
-                new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Software Engineering", false)));
+        when(roster.listStudents(false, "user")).thenReturn(List.of(
+                new StudentRow(1L, "Jane Doe", "Software Engineering", true, "Drone Swarm"),
+                new StudentRow(2L, "John Doe", "Software Engineering", false, null)));
 
         mockMvc.perform(get("/coordinator/students"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("coordinator/students"))
                 .andExpect(content().string(containsString("Assigned <strong>1</strong>")))
                 .andExpect(content().string(containsString("Unassigned <strong>1</strong>")))
-                .andExpect(content().string(matchesPattern("(?s).*<td>Jane Doe</td>\\s*<td>Assigned</td>.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<td>Jane Doe</td>\\s*<td>Assigned</td>\\s*<td>Drone Swarm</td>.*")))
                 .andExpect(content().string(matchesPattern("(?s).*<td>John Doe</td>\\s*<td>Unassigned</td>.*")));
     }
 

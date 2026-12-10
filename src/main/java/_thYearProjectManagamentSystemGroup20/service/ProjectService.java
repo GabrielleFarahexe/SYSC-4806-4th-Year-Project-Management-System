@@ -20,14 +20,15 @@ public class ProjectService {
         this.projectRepository = projectRepository;
     }
 
-    public List<Project> getActiveProjects() {
-        return projectRepository.findByStatusOrderByTitleAsc(ProjectStatus.ACTIVE);
+    public List<Project> getActiveProjects(boolean demo) {
+        return projectRepository.findByStatusOrderByTitleAsc(ProjectStatus.ACTIVE).stream()
+                .filter(project -> project.isDemoProject() == demo).toList();
     }
 
-    public List<Project> searchProjects(String keyword, String program) {
+    public List<Project> searchProjects(String keyword, String program, boolean demo) {
         List<Project> results = new ArrayList<>();
 
-        for (Project project : getActiveProjects()) {
+        for (Project project : getActiveProjects(demo)) {
             if (matchesKeyword(project, keyword) && matchesProgram(project, program)) {
                 results.add(project);
             }
@@ -37,9 +38,9 @@ public class ProjectService {
     }
 
     // Programs used by active projects, for the dashboard count
-    public Set<Program> getProgramsInUse() {
+    public Set<Program> getProgramsInUse(boolean demo) {
         Set<Program> programs = new TreeSet<>();
-        for (Project project : getActiveProjects()) {
+        for (Project project : getActiveProjects(demo)) {
             programs.addAll(project.getProgramRestrictions());
         }
         return programs;

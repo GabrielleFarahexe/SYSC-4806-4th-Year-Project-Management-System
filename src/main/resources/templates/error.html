@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<main class="auth-page">
+    <section class="card auth-card" aria-labelledby="error-title">
+        <p class="muted" th:if="${status}" th:text="'Error ' + ${status}"></p>
+        <div th:switch="${status}">
+            <div th:case="400">
+                <h1 id="error-title">Invalid request</h1>
+                <p>Check what you entered and try again.</p>
+            </div>
+            <div th:case="403">
+                <h1 id="error-title">Access denied</h1>
+                <p>Your account does not have permission to open this page or perform this action.</p>
+            </div>
+            <div th:case="404">
+                <h1 id="error-title">Page not found</h1>
+                <p>The page may have moved or been removed.</p>
+            </div>
+            <div th:case="*">
+                <h1 id="error-title">Something went wrong</h1>
+                <p>Try again in a moment.</p>
+            </div>
+        </div>
+        <a class="button" th:href="@{/dashboard}" sec:authorize="isAuthenticated()">Back to dashboard</a>
+        <a class="button" th:href="@{/}" sec:authorize="isAnonymous()">Back to home</a>
+    </section>
+</main>
+</body>
+</html>
