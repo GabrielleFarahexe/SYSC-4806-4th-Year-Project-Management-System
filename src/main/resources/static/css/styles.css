@@ -297,13 +297,13 @@ h3 { font-size: 1rem; }
     font-size: 0.8rem;
 }
 
-.stat-card.alert {
+.stat-card.alert1 {
     background: var(--danger-soft);
     border-color: #f6caca;
 }
 
-.stat-card.alert .stat-value,
-.stat-card.alert .stat-label {
+.stat-card.alert1 .stat-value,
+.stat-card.alert1 .stat-label {
     color: var(--danger);
 }
 

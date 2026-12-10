@@ -22,10 +22,14 @@ public class ReminderService {
 
     private final StudentRepository studentRepository;
     private final MessageRepository messageRepository;
+    private final ReminderMessageRepository reminderMessageRepository;
 
-    public ReminderService(StudentRepository studentRepository, MessageRepository messageRepository) {
+    public ReminderService(StudentRepository studentRepository,
+                           MessageRepository messageRepository,
+                           ReminderMessageRepository reminderMessageRepository) {
         this.studentRepository = studentRepository;
         this.messageRepository = messageRepository;
+        this.reminderMessageRepository = reminderMessageRepository;
     }
 
     public List<Student> getUnassignedStudentsFromDb() {
@@ -46,8 +50,16 @@ public class ReminderService {
 
         for (Student student : recipients) {
             messageRepository.save(new Message(student, "Coordinator", finalSubject, finalBody));
-        }
 
+            String target = (student.getEmail() != null && !student.getEmail().isBlank())
+                    ? student.getEmail().trim()
+                    : student.getName();
+            reminderMessageRepository.save(new ReminderMessage(target, finalSubject, finalBody, "Coordinator"));
+
+            if (!"student".equalsIgnoreCase(target)) {
+                reminderMessageRepository.save(new ReminderMessage("student", finalSubject, finalBody, "Coordinator"));
+            }
+        }
         return recipients.size();
     }
 
