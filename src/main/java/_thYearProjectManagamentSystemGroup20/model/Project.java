@@ -53,6 +53,9 @@ public class Project {
 
     private LocalDateTime createdAt;
 
+    /** Username of the professor who created the project. */
+    private String ownerUsername;
+
     public Project() {
     }
 
@@ -130,5 +133,13 @@ public class Project {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
+    public void setOwnerUsername(String ownerUsername) {
+        this.ownerUsername = ownerUsername;
     }
 }

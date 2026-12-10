@@ -1,6 +1,7 @@
 package _thYearProjectManagamentSystemGroup20;
 
 import _thYearProjectManagamentSystemGroup20.model.Application;
+import _thYearProjectManagamentSystemGroup20.model.ApplicationStatus;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.repository.ApplicationRepository;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
@@ -121,5 +122,25 @@ class ApplyToProjectTests {
         mockMvc.perform(post("/student/projects/{id}/apply", project.getId())
                         .with(user("student").roles("STUDENT")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectedStudentSeesItAndCanApplyElsewhere() throws Exception {
+        Project first = save("Drone Navigation", 3);
+        Project second = save("Transit App", 3);
+        Application rejected = new Application("student", first);
+        rejected.setStatus(ApplicationStatus.REJECTED);
+        applicationRepository.save(rejected);
+
+        mockMvc.perform(get("/student/dashboard").with(user("student").roles("STUDENT")))
+                .andExpect(content().string(containsString("Not accepted")));
+
+        mockMvc.perform(post("/student/projects/{id}/apply", second.getId())
+                        .with(user("student").roles("STUDENT")).with(csrf()))
+                .andExpect(flash().attribute("success", "You applied to Transit App."));
+
+        Application current = applicationRepository.findByStudentUsername("student").orElseThrow();
+        assertEquals(second.getId(), current.getProject().getId());
+        assertTrue(current.isPending());
     }
 }

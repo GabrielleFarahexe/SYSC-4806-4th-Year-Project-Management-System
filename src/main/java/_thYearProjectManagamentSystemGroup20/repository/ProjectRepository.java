@@ -18,4 +18,18 @@ public interface ProjectRepository extends CrudRepository<Project, Long> {
 
     /** Active projects in alphabetical order, for the student pages. */
     List<Project> findByStatusOrderByTitleAsc(ProjectStatus status);
+
+    // ----- One professor's projects -----
+
+    long countByOwnerUsernameAndStatusNot(String ownerUsername, ProjectStatus status);
+
+    long countByOwnerUsernameAndStatus(String ownerUsername, ProjectStatus status);
+
+    List<Project> findTop5ByOwnerUsernameAndStatusNotOrderByCreatedAtDesc(String ownerUsername, ProjectStatus status);
+
+    /** One tab (Active / Archived / Deleted) of the Manage Projects page. */
+    List<Project> findByOwnerUsernameAndStatusOrderByCreatedAtDesc(String ownerUsername, ProjectStatus status);
+
+    /** Projects created before projects had an owner. */
+    List<Project> findByOwnerUsernameIsNull();
 }

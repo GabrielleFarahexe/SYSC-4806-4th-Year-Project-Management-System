@@ -1,16 +1,21 @@
 package _thYearProjectManagamentSystemGroup20.service;
 
+import _thYearProjectManagamentSystemGroup20.model.AppUser;
 import _thYearProjectManagamentSystemGroup20.model.Application;
+import _thYearProjectManagamentSystemGroup20.model.ApplicationStatus;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
+import _thYearProjectManagamentSystemGroup20.repository.AppUserRepository;
 import _thYearProjectManagamentSystemGroup20.repository.ApplicationRepository;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
+import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -18,11 +23,17 @@ public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final ProjectRepository projectRepository;
+    private final AppUserRepository appUserRepository;
+    private final StudentRepository studentRepository;
 
     public ApplicationService(ApplicationRepository applicationRepository,
-                              ProjectRepository projectRepository) {
+                              ProjectRepository projectRepository,
+                              AppUserRepository appUserRepository,
+                              StudentRepository studentRepository) {
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
+        this.appUserRepository = appUserRepository;
+        this.studentRepository = studentRepository;
     }
 
     // The project this student applied to, if any
@@ -30,10 +41,14 @@ public class ApplicationService {
         return applicationRepository.findByStudentUsername(studentUsername);
     }
 
+    // Spots taken on a project. Rejected applications free their spot.
+    public int spotsTaken(Project project) {
+        return (int) applicationRepository.countByProjectAndStatusNot(project, ApplicationStatus.REJECTED);
+    }
+
     // Spots still open on a project, never below 0
     public int spotsLeft(Project project) {
-        long taken = applicationRepository.countByProject(project);
-        return (int) Math.max(0, project.getRequiredStudents() - taken);
+        return Math.max(0, project.getRequiredStudents() - spotsTaken(project));
     }
 
     // Spots left for each project, keyed by project id
@@ -45,10 +60,12 @@ public class ApplicationService {
         return spots;
     }
 
-    // Applies a student to a project, or throws with a message if they can't
+    // Applies a student to a project, or throws with a message if they can't.
+    // A student whose application was rejected may apply to a different project.
     @Transactional
     public Application apply(String studentUsername, Long projectId) {
-        if (applicationRepository.existsByStudentUsername(studentUsername)) {
+        Optional<Application> existing = applicationRepository.findByStudentUsername(studentUsername);
+        if (existing.isPresent() && !existing.get().isRejected()) {
             throw new IllegalStateException("You have already applied to a project.");
         }
 
@@ -56,10 +73,78 @@ public class ApplicationService {
                 .filter(p -> p.getStatus() == ProjectStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("That project is not available."));
 
+        if (existing.isPresent() && existing.get().getProject().getId().equals(project.getId())) {
+            throw new IllegalStateException("Your application to this project was not accepted.");
+        }
+
         if (spotsLeft(project) == 0) {
             throw new IllegalStateException("This project is full.");
         }
 
+        // One application per student: replace the rejected one
+        if (existing.isPresent()) {
+            applicationRepository.delete(existing.get());
+            applicationRepository.flush();
+        }
         return applicationRepository.save(new Application(studentUsername, project));
+    }
+
+    // ----- Professor side -----
+
+    // Applications to a professor's projects that are not deleted, newest first
+    public List<Application> getApplicationsForProfessor(String professorUsername) {
+        return applicationRepository.findByProjectOwnerUsernameAndProjectStatusNotOrderByAppliedAtDesc(
+                professorUsername, ProjectStatus.DELETED);
+    }
+
+    @Transactional
+    public Application accept(Long applicationId, String professorUsername) {
+        Application application = getPendingForProfessor(applicationId, professorUsername);
+        application.setStatus(ApplicationStatus.ACCEPTED);
+        setStudentAssigned(application.getStudentUsername(), true);
+        return applicationRepository.save(application);
+    }
+
+    @Transactional
+    public Application reject(Long applicationId, String professorUsername) {
+        Application application = getPendingForProfessor(applicationId, professorUsername);
+        application.setStatus(ApplicationStatus.REJECTED);
+        return applicationRepository.save(application);
+    }
+
+    // Used when a project is deleted: every student on it is released
+    @Transactional
+    public void rejectAll(Project project) {
+        for (Application application : applicationRepository.findByProject(project)) {
+            if (application.isAccepted()) {
+                setStudentAssigned(application.getStudentUsername(), false);
+            }
+            application.setStatus(ApplicationStatus.REJECTED);
+            applicationRepository.save(application);
+        }
+    }
+
+    private Application getPendingForProfessor(Long applicationId, String professorUsername) {
+        Application application = applicationRepository.findById(applicationId)
+                .filter(a -> professorUsername.equals(a.getProject().getOwnerUsername()))
+                .filter(a -> a.getProject().getStatus() != ProjectStatus.DELETED)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found."));
+        if (!application.isPending()) {
+            throw new IllegalStateException("This application was already "
+                    + application.getStatus().name().toLowerCase() + ".");
+        }
+        return application;
+    }
+
+    // Keeps the coordinator's assigned / unassigned student lists in sync
+    private void setStudentAssigned(String studentUsername, boolean assigned) {
+        appUserRepository.findByUsername(studentUsername)
+                .map(AppUser::getStudentNumber)
+                .filter(Objects::nonNull)
+                .flatMap(studentRepository::findByStudentNumber)
+                .ifPresent(student -> {
+                    student.setAssigned(assigned);
+                    studentRepository.save(student);
+                });
     }
 }
