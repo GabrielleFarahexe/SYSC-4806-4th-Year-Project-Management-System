@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.hamcrest.Matchers.not;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -49,6 +51,8 @@ class CoordinatorViewControllerTest {
     @BeforeEach
     void clearStudents() {
         studentRepository.deleteAll();
+        // The roster also lists student logins; drop the demo one so counts only reflect each test's data
+        users.findByUsername("student").ifPresent(users::delete);
     }
 
     @Test
@@ -84,6 +88,95 @@ class CoordinatorViewControllerTest {
                 .andExpect(view().name("coordinator/dashboard"))
                 .andExpect(model().attribute("totalStudents", 0L))
                 .andExpect(model().attribute("unassignedCount", 0L));
+    }
+
+    // ----- All students page -----
+
+    @Test
+    void studentsPageListsEveryStudentWithTheirProjectStatus() throws Exception {
+        studentRepository
+                .save(new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true));
+        studentRepository
+                .save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
+
+        mockMvc.perform(get("/coordinator/students"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("coordinator/students"))
+                .andExpect(model().attribute("assignedCount", 1L))
+                .andExpect(model().attribute("unassignedCount", 1L))
+                .andExpect(content().string(containsString("Jane Doe")))
+                .andExpect(content().string(containsString("John Doe")))
+                .andExpect(content().string(containsString("Assigned")))
+                .andExpect(content().string(containsString("Unassigned")));
+    }
+
+    @Test
+    void studentsPageWithNoStudentsShowsEmptyMessage() throws Exception {
+        mockMvc.perform(get("/coordinator/students"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("assignedCount", 0L))
+                .andExpect(model().attribute("unassignedCount", 0L))
+                .andExpect(content().string(containsString("No students found.")));
+    }
+
+    // ----- Students without a project page -----
+
+    @Test
+    void unassignedPageListsOnlyStudentsWithoutAProject() throws Exception {
+        studentRepository
+                .save(new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true));
+        studentRepository
+                .save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
+
+        mockMvc.perform(get("/coordinator/students/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("coordinator/unassigned-students"))
+                .andExpect(content().string(containsString("John Doe")))
+                .andExpect(content().string(containsString("Computer Systems")))
+                .andExpect(content().string(containsString("Send Reminder")))
+                .andExpect(content().string(not(containsString("Jane Doe"))));
+    }
+
+    @Test
+    void unassignedPageWhenEveryStudentHasAProjectShowsEmptyState() throws Exception {
+        studentRepository
+                .save(new Student("101200001", "Jane Doe", "jane@cmail.carleton.ca", "Software Engineering", true));
+
+        mockMvc.perform(get("/coordinator/students/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No unassigned students found.")))
+                .andExpect(content().string(not(containsString("Jane Doe"))));
+    }
+
+    // ----- Reminders -----
+
+    @Test
+    void sendingAReminderShowsWhoItWasSentTo() throws Exception {
+        Student john = studentRepository
+                .save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
+
+        mockMvc.perform(post("/coordinator/students/{id}/remind", john.getId()).with(csrf()))
+                .andExpect(redirectedUrl("/coordinator/students/unassigned"))
+                .andExpect(flash().attribute("reminderMessage",
+                        "Reminder sent to John Doe (john@cmail.carleton.ca)"));
+    }
+
+    @Test
+    void reminderBannerIsShownOnTheUnassignedPage() throws Exception {
+        studentRepository
+                .save(new Student("101200002", "John Doe", "john@cmail.carleton.ca", "Computer Systems", false));
+
+        mockMvc.perform(get("/coordinator/students/unassigned")
+                        .flashAttr("reminderMessage", "Reminder sent to John Doe (john@cmail.carleton.ca)"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Reminder sent to John Doe (john@cmail.carleton.ca)")));
+    }
+
+    @Test
+    void reminderForAMissingStudentRedirectsWithoutAMessage() throws Exception {
+        mockMvc.perform(post("/coordinator/students/{id}/remind", 999_999L).with(csrf()))
+                .andExpect(redirectedUrl("/coordinator/students/unassigned"))
+                .andExpect(flash().attributeCount(0));
     }
 
     @Test
