@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<main class="auth-page">
+    <section class="card auth-card" aria-labelledby="error-heading">
+        <h1 id="error-heading" th:text="${status == 404 ? 'Page not found'
+                : (status == 403 ? 'Access denied' : (status == 400 ? 'Invalid request' : 'Something went wrong'))}">
+            Something went wrong
+        </h1>
+        <p class="muted" th:text="${status == 404 ? 'Check the address or return to the dashboard.'
+                : (status == 403 ? 'Your account does not have access to this page.'
+                : (status == 400 ? 'Check the information you entered and try again.'
+                : 'Please try again in a moment.'))}">
+            Please try again in a moment.
+        </p>
+        <a class="button" th:href="@{/dashboard}">Go to dashboard</a>
+    </section>
+</main>
+</body>
+</html>

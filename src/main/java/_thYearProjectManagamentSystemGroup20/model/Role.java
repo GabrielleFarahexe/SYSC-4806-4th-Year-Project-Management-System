@@ -5,5 +5,9 @@ public enum Role {
     STUDENT,
     PROFESSOR,
     COORDINATOR,
-    ADMIN
+    ADMIN;
+
+    public String authority() {
+        return "ROLE_" + name();
+    }
 }

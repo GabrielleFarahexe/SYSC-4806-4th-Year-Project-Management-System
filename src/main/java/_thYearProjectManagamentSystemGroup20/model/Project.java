@@ -7,6 +7,7 @@ import java.util.Set;
 import _thYearProjectManagamentSystemGroup20.model.Program;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,8 +24,10 @@ import jakarta.validation.constraints.Size;
 
 /** A 4th year project topic offered by a professor. */
 @Entity
-@jakarta.persistence.Table(uniqueConstraints = @jakarta.persistence.UniqueConstraint(
-        columnNames = {"professor_username", "scheduled_slot"}))
+@jakarta.persistence.Table(uniqueConstraints = {
+        @jakarta.persistence.UniqueConstraint(columnNames = {"professor_username", "scheduled_slot"}),
+        @jakarta.persistence.UniqueConstraint(columnNames = {"presentation_room", "scheduled_slot"})
+})
 public class Project {
 
     @Id
@@ -61,6 +64,18 @@ public class Project {
     @Column(name = "scheduled_slot")
     private String scheduledSlot;
 
+    @Column(name = "presentation_room")
+    @Convert(converter = PresentationRoom.NumberConverter.class)
+    private PresentationRoom presentationRoom;
+
+    public PresentationRoom getPresentationRoom() {
+        return presentationRoom;
+    }
+
+    public void assignPresentationRoom(PresentationRoom room) {
+        presentationRoom = room;
+    }
+
     public String getScheduledSlot() {
         return scheduledSlot;
     }
@@ -84,6 +99,11 @@ public class Project {
         return offeredSlots;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Set<String> getMemberUsernames() {
+        return java.util.Collections.unmodifiableSet(memberUsernames);
+    }
+
     public void assignProfessor(String username) {
         professorUsername = username;
     }
@@ -91,6 +111,10 @@ public class Project {
     public void assignTeam(String professor, Set<String> members) {
         assignProfessor(professor);
         memberUsernames.addAll(members);
+    }
+
+    public void removeTeamMember(String username) {
+        memberUsernames.remove(username);
     }
 
     public String getProfessorUsername() {

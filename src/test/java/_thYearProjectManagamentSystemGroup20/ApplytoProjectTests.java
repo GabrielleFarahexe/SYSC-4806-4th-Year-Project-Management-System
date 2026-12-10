@@ -64,14 +64,14 @@ class ApplyToProjectTests {
 
         mockMvc.perform(get("/student/dashboard").with(user("student").roles("STUDENT")))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("myApplication", hasProperty("studentUsername", is("student"))))
+                .andExpect(model().attribute("myApplications", hasSize(1)))
                 .andExpect(content().string(containsString("Pending")));
     }
 
     @Test
     void browsePageShowsSpotsLeft() throws Exception {
         Project project = save("Drone Navigation", 3);
-        applicationRepository.save(new Application("other", project));
+        project.assignTeam("professor", Set.of("other"));
 
         mockMvc.perform(get("/student/projects").with(user("student").roles("STUDENT")))
                 .andExpect(status().isOk())
@@ -81,7 +81,7 @@ class ApplyToProjectTests {
     @Test
     void fullProjectRejectsApplication() throws Exception {
         Project project = save("Drone Navigation", 1);
-        applicationRepository.save(new Application("other", project));
+        project.assignTeam("professor", Set.of("other"));
 
         mockMvc.perform(post("/student/projects/{id}/apply", project.getId())
                         .with(user("student").roles("STUDENT")).with(csrf()))
@@ -92,17 +92,94 @@ class ApplyToProjectTests {
     }
 
     @Test
-    void studentCannotApplyTwice() throws Exception {
-        Project first = save("Drone Navigation", 3);
-        Project second = save("Transit App", 3);
-        applicationRepository.save(new Application("student", first));
+    void assignedStudentCannotApplyToAnotherProject() throws Exception {
+        Project assigned = save("Assigned project", 3);
+        assigned.assignTeam("professor", Set.of("student"));
+        Project other = save("Other project", 3);
 
-        mockMvc.perform(post("/student/projects/{id}/apply", second.getId())
+        mockMvc.perform(get("/student/projects").with(user("student").roles("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("disabled=\"disabled\">Apply</button>")));
+
+        mockMvc.perform(post("/student/projects/{id}/apply", other.getId())
                         .with(user("student").roles("STUDENT")).with(csrf()))
-                .andExpect(flash().attribute("error", "You have already applied to a project."));
+                .andExpect(redirectedUrl("/student/projects"))
+                .andExpect(flash().attribute("error", "You are already assigned to a project."));
 
-        assertEquals(first.getId(),
-                applicationRepository.findByStudentUsername("student").orElseThrow().getProject().getId());
+        assertFalse(applicationRepository.existsByStudentUsername("student"));
+    }
+
+    @Test
+    void studentCanApplyToMultipleProjectsUntilProfessorApproves() throws Exception {
+        Project first = save("Drone Navigation", 3);
+        first.assignProfessor("first-professor");
+        Project second = save("Transit App", 3);
+        second.assignProfessor("second-professor");
+        var student = user("student").roles("STUDENT");
+
+        for (Project project : java.util.List.of(first, second)) {
+            mockMvc.perform(post("/student/projects/{id}/apply", project.getId()).with(student).with(csrf()))
+                    .andExpect(flash().attributeExists("success"));
+        }
+        mockMvc.perform(post("/student/projects/{id}/apply", first.getId()).with(student).with(csrf()))
+                .andExpect(flash().attribute("error", "You have already applied to this project."));
+        var applications = applicationRepository.findByStudentUsernameOrderByAppliedAtDesc("student");
+        var firstApplication = applications.stream()
+                .filter(application -> application.getProject().getId().equals(first.getId()))
+                .findFirst().orElseThrow();
+        var firstProfessor = user("first-professor").roles("PROFESSOR");
+        mockMvc.perform(get("/professor").with(firstProfessor))
+                .andExpect(model().attribute("totalApplications", 1L));
+        mockMvc.perform(get("/professor").with(user("admin").roles("ADMIN", "PROFESSOR")))
+                .andExpect(model().attribute("totalApplications", 2L));
+        mockMvc.perform(get("/professor/applications").with(firstProfessor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Drone Navigation")))
+                .andExpect(content().string(not(containsString("Transit App"))));
+        String approveUrl = "/professor/applications/" + firstApplication.getId() + "/approve";
+        mockMvc.perform(post(approveUrl).with(user("second-professor").roles("PROFESSOR")).with(csrf()))
+                .andExpect(flash().attribute("error", "Application not found."));
+        mockMvc.perform(post(approveUrl).with(firstProfessor).with(csrf()))
+                .andExpect(flash().attributeExists("success"));
+
+        assertEquals(first.getId(), projectRepository.findByMemberUsernamesContaining("student").orElseThrow().getId());
+        assertEquals(Application.Status.APPROVED, firstApplication.getStatus());
+        mockMvc.perform(get("/professor").with(firstProfessor))
+                .andExpect(model().attribute("totalApplications", 0L));
+        mockMvc.perform(get("/professor").with(user("admin").roles("ADMIN", "PROFESSOR")))
+                .andExpect(model().attribute("totalApplications", 0L));
+        assertTrue(applications.stream().anyMatch(application -> application.getStatus() == Application.Status.CLOSED));
+        mockMvc.perform(get("/student/projects").with(student))
+                .andExpect(content().string(containsString("disabled=\"disabled\">Apply</button>")));
+    }
+
+    @Test
+    void adminCanSeeAllProjectsAndApproveWithoutTakingOwnership() throws Exception {
+        Project first = save("First project", 3);
+        first.assignProfessor("first-professor");
+        Project second = save("Second project", 3);
+        second.assignProfessor("second-professor");
+        var application = applicationRepository.save(new Application("student", second));
+        var professor = user("first-professor").roles("PROFESSOR");
+        var admin = user("site-admin").roles("ADMIN", "PROFESSOR");
+
+        mockMvc.perform(get("/professor/projects").with(professor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("First project")))
+                .andExpect(content().string(not(containsString("Second project"))));
+        mockMvc.perform(get("/professor/projects").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("First project")))
+                .andExpect(content().string(containsString("Second project")));
+        mockMvc.perform(get("/professor/applications").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Second project")))
+                .andExpect(content().string(containsString("second-professor")));
+        mockMvc.perform(post("/professor/applications/{id}/approve", application.getId()).with(admin).with(csrf()))
+                .andExpect(flash().attributeExists("success"));
+
+        assertEquals("second-professor", second.getProfessorUsername());
+        assertTrue(second.getMemberUsernames().contains("student"));
     }
 
     @Test

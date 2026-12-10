@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Applications')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('professor', 'applications')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Professor')}"></header>
+        <main class="content">
+            <h1>Applications</h1>
+            <p class="alert alert-success" th:if="${success}" th:text="${success}" role="status"></p>
+            <p class="alert alert-error" th:if="${error}" th:text="${error}" role="alert"></p>
+            <section class="card">
+                <p th:if="${applications.isEmpty()}"th:text="${admin ? 'No applications yet.' : 'No applications for your projects yet.'}">No applications yet.</p>
+                <table class="table" th:unless="${applications.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Project</th>
+                        <th scope="col" th:if="${admin}">Professor</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${applications}">
+                        <td th:text="${entry.studentUsername}"></td>
+                        <td th:text="${entry.project.title}"></td>
+                        <td th:if="${admin}" th:text="${entry.project.professorUsername ?: 'Unassigned'}"></td>
+                        <td th:text="${#strings.capitalize(#strings.toLowerCase(entry.status.name()))}"></td>
+                        <td>
+                            <form th:if="${entry.pending}" method="post"
+                                  th:action="@{/professor/applications/{id}/approve(id=${entry.id})}">
+                                <button class="button small" type="submit">Approve</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

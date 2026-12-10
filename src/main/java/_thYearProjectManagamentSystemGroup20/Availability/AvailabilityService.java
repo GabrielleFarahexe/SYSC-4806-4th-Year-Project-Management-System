@@ -4,8 +4,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
 
+import _thYearProjectManagamentSystemGroup20.model.PresentationRoom;
 import _thYearProjectManagamentSystemGroup20.model.Project;
+import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
+
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class AvailabilityService {
@@ -21,7 +27,7 @@ public class AvailabilityService {
         return projects.reservedSlots(professor);
     }
 
-    private List<String> available(java.util.Set<String> slots, String professor) {
+    private List<String> available(Set<String> slots, String professor) {
         var reserved = reservedSlots(professor);
         return slots.stream().filter(slot -> !reserved.contains(slot)).toList();
     }
@@ -31,15 +37,42 @@ public class AvailabilityService {
                 .filter(project.getOfferedSlots()::contains).toList();
     }
 
+    public List<String> schedulingSlots(Project project) {
+        var reserved = reservedSlots(project.getProfessorUsername());
+        return project.getPresentationSlots().stream()
+                .filter(project.getOfferedSlots()::contains)
+                .filter(slot -> slot.equals(project.getScheduledSlot()) || !reserved.contains(slot))
+                .toList();
+    }
+
     @Transactional
     public void schedule(Long projectId, String slot) {
-        Project project = projects.lockProject(projectId).orElseThrow(() ->
-                new IllegalArgumentException("Project no longer exists."));
-        if (project.getStatus() != _thYearProjectManagamentSystemGroup20.model.ProjectStatus.ACTIVE ||
-                !commonSlots(project).contains(slot)) {
+        Project project = lockSchedulableProject(projectId);
+        if (!schedulingSlots(project).contains(slot)) {
             throw new IllegalArgumentException("This time is no longer available for scheduling.");
         }
         project.schedulePresentation(slot);
+    }
+
+    @Transactional
+    public void assignRoom(Long projectId, PresentationRoom room) {
+        Project project = lockSchedulableProject(projectId);
+        if (project.getScheduledSlot() == null) {
+            throw new IllegalArgumentException("Schedule a time before assigning a room.");
+        }
+        project.assignPresentationRoom(room);
+    }
+
+    private Project lockSchedulableProject(Long projectId) {
+        Project project = projects.lockProject(projectId).orElseThrow(() ->
+                new IllegalArgumentException("Project no longer exists."));
+        if (project.getStatus() != ProjectStatus.ACTIVE || project.getProfessorUsername() == null) {
+            throw new IllegalArgumentException("An active project with a professor is required.");
+        }
+        if (project.getMemberUsernames().isEmpty()) {
+            throw new IllegalArgumentException("Assign a student to this project before scheduling.");
+        }
+        return project;
     }
 
     @Transactional(readOnly = true)
@@ -59,7 +92,8 @@ public class AvailabilityService {
         var project = projects.findByMemberUsernamesContaining(student)
                 .orElseThrow(() -> new IllegalArgumentException("No project assigned"));
         project = projects.lockProject(project.getId()).orElseThrow();
-        if (!available(project.getOfferedSlots(), project.getProfessorUsername()).containsAll(slots)) {
+        List<String> allowedSlots = available(project.getOfferedSlots(), project.getProfessorUsername());
+        if (allowedSlots.isEmpty() || !allowedSlots.containsAll(slots)) {
             throw new IllegalArgumentException("Professor is unavailable");
         }
         project.getPresentationSlots().clear();
@@ -67,7 +101,23 @@ public class AvailabilityService {
     }
 
     public List<Project> professorProjects(String username) {
-        return projects.findByProfessorUsernameOrderByIdAsc(username);
+        return projects.findByProfessorUsernameOrderByIdAsc(username).stream()
+                .filter(project -> project.getStatus() != ProjectStatus.DELETED)
+                .toList();
+    }
+
+    public List<Project> adminProjects() {
+        return projects.findByStatusNotOrderByTitleAsc(ProjectStatus.DELETED).stream()
+                .filter(project -> project.getProfessorUsername() != null)
+                .toList();
+    }
+
+    public String projectProfessorForAdmin(Long projectId) {
+        return projects.findById(projectId)
+                .filter(project -> project.getStatus() != ProjectStatus.DELETED)
+                .map(Project::getProfessorUsername)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Project not found"));
     }
 
     private Project ownedProject(String username, Long id) {
@@ -81,11 +131,34 @@ public class AvailabilityService {
         return available(ownedProject(username, projectId).getOfferedSlots(), username);
     }
 
+    @Transactional(readOnly = true)
+    public Set<String> slotsOfferedToOtherProjects(String username, Long projectId) {
+        Project project = ownedProject(username, projectId);
+        return slotsOfferedToOtherProjects(project, professorProjects(username));
+    }
+
+    private Set<String> slotsOfferedToOtherProjects(Project project, List<Project> professorProjects) {
+        Set<String> taken = new HashSet<>();
+        for (Project other : professorProjects) {
+            if (!other.getId().equals(project.getId())) {
+                taken.addAll(other.getOfferedSlots());
+            }
+        }
+        // Existing offers can be kept or removed even if older data contains overlaps.
+        taken.removeAll(project.getOfferedSlots());
+        return taken;
+    }
+
     @Transactional
     public void saveAvailability(String username, Long projectId, List<String> slots) {
-        Project project = ownedProject(username, projectId);
-        projects.lockProject(project.getId()).orElseThrow();
-        if (!java.util.Collections.disjoint(reservedSlots(username), slots)) {
+        List<Project> professorProjects = projects.lockProfessorProjects(username, ProjectStatus.DELETED);
+        Project project = professorProjects.stream()
+                .filter(candidate -> projectId.equals(candidate.getId()))
+                .findFirst()
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Project not found"));
+        var reserved = reservedSlots(username);
+        if (!Collections.disjoint(reserved, slots)) {
             throw new IllegalArgumentException("Time already scheduled");
         }
         for (String slot : slots) {
@@ -95,8 +168,14 @@ public class AvailabilityService {
             }
             Weekday.valueOf(parts[0]);
         }
+        if (!Collections.disjoint(slotsOfferedToOtherProjects(project, professorProjects), slots)) {
+            throw new IllegalArgumentException("Time already offered to another project");
+        }
+        Set<String> updated = new HashSet<>(project.getOfferedSlots());
+        updated.retainAll(reserved);
+        updated.addAll(slots);
         project.getOfferedSlots().clear();
-        project.getOfferedSlots().addAll(slots);
-        project.getPresentationSlots().retainAll(slots);
+        project.getOfferedSlots().addAll(updated);
+        project.getPresentationSlots().retainAll(updated);
     }
 }

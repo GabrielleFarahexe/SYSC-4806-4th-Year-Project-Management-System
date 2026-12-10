@@ -1,20 +1,40 @@
 package _thYearProjectManagamentSystemGroup20.config;
 
+import _thYearProjectManagamentSystemGroup20.model.Application;
 import _thYearProjectManagamentSystemGroup20.model.Program;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import _thYearProjectManagamentSystemGroup20.model.Student;
+import _thYearProjectManagamentSystemGroup20.repository.ApplicationRepository;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
 import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Set;
 
 @Configuration
 public class SampleDataLoader {
+
+        private static final String PARKING_TITLE = "Smart Campus Parking Tracker";
+        private static final String PARKING_DESCRIPTION =
+                "IoT sensors and a web dashboard showing live parking availability on campus.";
+
+        @Bean
+        CommandLineRunner removeLegacyAdminAssignment(ProjectRepository projects, ApplicationRepository applications,
+                                                      TransactionTemplate transaction) {
+                return args -> transaction.executeWithoutResult(status ->
+                        projects.findByMemberUsernamesContaining("admin")
+                                .filter(project -> "admin".equals(project.getProfessorUsername())
+                                        && PARKING_TITLE.equals(project.getTitle())
+                                        && PARKING_DESCRIPTION.equals(project.getDescription()))
+                                .filter(project -> !applications.existsByStudentUsernameAndProjectIdAndStatus(
+                                        "admin", project.getId(), Application.Status.APPROVED))
+                                .ifPresent(project -> project.removeTeamMember("admin")));
+        }
 
         @Bean
         CommandLineRunner loadSampleData(ProjectRepository repository) {
@@ -23,11 +43,10 @@ public class SampleDataLoader {
                                 return;
                         }
 
-                        Project parking = new Project("Smart Campus Parking Tracker",
-                                        "IoT sensors and a web dashboard showing live parking availability on campus.",
+                        Project parking = new Project(PARKING_TITLE, PARKING_DESCRIPTION,
                                         Set.of(Program.COMPUTER_SYSTEMS_ENGINEERING, Program.ELECTRICAL_ENGINEERING),
                                         4);
-                        parking.assignTeam("admin", Set.of("admin"));
+                        parking.assignProfessor("admin");
                         repository.save(parking);
                         Project review = new Project("ML-Based Code Review Assistant",
                                         "A model that flags common bugs in student pull requests.",

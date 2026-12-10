@@ -4,6 +4,8 @@ import _thYearProjectManagamentSystemGroup20.model.Application;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import _thYearProjectManagamentSystemGroup20.repository.ApplicationRepository;
+import _thYearProjectManagamentSystemGroup20.repository.AppUserRepository;
+import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
 import _thYearProjectManagamentSystemGroup20.service.ApplicationService;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,12 @@ class ApplicationServiceTest {
     @Mock
     private ProjectRepository projectRepository;
 
+    @Mock
+    private AppUserRepository users;
+
+    @Mock
+    private StudentRepository students;
+
     @InjectMocks
     private ApplicationService service;
 
@@ -41,9 +49,7 @@ class ApplicationServiceTest {
     @Test
     void studentCanApplyToProjectWithSpace() {
         Project project = project(2);
-        when(applicationRepository.existsByStudentUsername("student")).thenReturn(false);
-        when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
-        when(applicationRepository.countByProject(project)).thenReturn(1L);
+        when(projectRepository.lockProject(1L)).thenReturn(Optional.of(project));
         when(applicationRepository.save(any(Application.class))).thenAnswer(call -> call.getArgument(0));
 
         Application application = service.apply("student", 1L);
@@ -54,20 +60,19 @@ class ApplicationServiceTest {
 
     @Test
     void studentCannotApplyTwice() {
-        when(applicationRepository.existsByStudentUsername("student")).thenReturn(true);
+        when(applicationRepository.existsByStudentUsernameAndProjectId("student", 1L)).thenReturn(true);
 
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L));
 
-        assertEquals("You have already applied to a project.", e.getMessage());
+        assertEquals("You have already applied to this project.", e.getMessage());
         verify(applicationRepository, never()).save(any());
     }
 
     @Test
     void studentCannotApplyToFullProject() {
         Project project = project(2);
-        when(applicationRepository.existsByStudentUsername("student")).thenReturn(false);
-        when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
-        when(applicationRepository.countByProject(project)).thenReturn(2L);
+        when(projectRepository.lockProject(1L)).thenReturn(Optional.of(project));
+        project.assignTeam("professor", Set.of("first", "second"));
 
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.apply("student", 1L));
 
@@ -79,8 +84,7 @@ class ApplicationServiceTest {
     void studentCannotApplyToArchivedProject() {
         Project project = project(2);
         project.setStatus(ProjectStatus.ARCHIVED);
-        when(applicationRepository.existsByStudentUsername("student")).thenReturn(false);
-        when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
+        when(projectRepository.lockProject(1L)).thenReturn(Optional.of(project));
 
         assertThrows(IllegalArgumentException.class, () -> service.apply("student", 1L));
         verify(applicationRepository, never()).save(any());
@@ -88,8 +92,7 @@ class ApplicationServiceTest {
 
     @Test
     void studentCannotApplyToMissingProject() {
-        when(applicationRepository.existsByStudentUsername("student")).thenReturn(false);
-        when(projectRepository.findById(99L)).thenReturn(Optional.empty());
+        when(projectRepository.lockProject(99L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> service.apply("student", 99L));
     }
@@ -97,7 +100,7 @@ class ApplicationServiceTest {
     @Test
     void spotsLeftNeverGoesBelowZero() {
         Project project = project(3);
-        when(applicationRepository.countByProject(project)).thenReturn(5L);
+        project.assignTeam("professor", Set.of("one", "two", "three", "four", "five"));
 
         assertEquals(0, service.spotsLeft(project));
     }

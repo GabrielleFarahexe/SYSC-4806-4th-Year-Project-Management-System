@@ -31,11 +31,12 @@ public class CoordinatorViewController {
         long unassignedCount = studentRepository.countByAssigned(false);
         List<Student> unassignedStudents = studentRepository.findByAssigned(false);
         long availableProjectCount = projectRepository.countByStatus(ProjectStatus.ACTIVE);
-
+        long presentationsScheduled = projectRepository.countScheduledPresentations(ProjectStatus.ACTIVE, null, true);
         model.addAttribute("totalStudents", totalStudents);
         model.addAttribute("unassignedCount", unassignedCount);
         model.addAttribute("unassignedStudents", unassignedStudents);
         model.addAttribute("availableProjectCount", availableProjectCount);
+        model.addAttribute("presentationsScheduled", presentationsScheduled);
         if (principal != null) {
             model.addAttribute("username", principal.getName());
         }

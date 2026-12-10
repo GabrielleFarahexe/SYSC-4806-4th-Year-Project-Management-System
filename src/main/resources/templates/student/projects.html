@@ -44,14 +44,16 @@
                         <span class="badge" th:text="'Team of ' + ${project.requiredStudents}">Team of 4</span>
 
                         <span class="badge success"
-                              th:if="${myApplication != null and myApplication.project.id == project.id}">Applied</span>
+                              th:if="${assignedProject != null and assignedProject.id == project.id}">Assigned</span>
+                        <span class="badge success"
+                              th:if="${assignedProject == null and appliedProjectIds.contains(project.id)}">Applied</span>
                         <span class="badge danger" th:if="${left == 0}">Full</span>
                         <span class="muted" th:if="${left != null and left > 0}"
                               th:text="${left} + (${left == 1} ? ' spot left' : ' spots left')">2 spots left</span>
 
                         <form method="post" th:action="@{/student/projects/{id}/apply(id=${project.id})}"
-                              th:if="${myApplication == null and left != null and left > 0}">
-                            <button type="submit" class="button small">Apply</button>
+                              th:if="${(assignedProject != null or !appliedProjectIds.contains(project.id)) and left != null and left > 0}">
+                            <button type="submit" class="button small" th:disabled="${assignedProject != null}">Apply</button>
                         </form>
                     </div>
                 </div>

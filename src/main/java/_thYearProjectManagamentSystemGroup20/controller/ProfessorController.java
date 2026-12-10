@@ -1,5 +1,8 @@
 package _thYearProjectManagamentSystemGroup20.controller;
 
+import _thYearProjectManagamentSystemGroup20.model.Role;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,6 +16,7 @@ import _thYearProjectManagamentSystemGroup20.model.Program;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
 import _thYearProjectManagamentSystemGroup20.model.Project;
 import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
+import _thYearProjectManagamentSystemGroup20.service.ApplicationService;
 import jakarta.validation.Valid;
 
 import java.security.Principal;
@@ -28,8 +32,11 @@ public class ProfessorController {
 
     private final ProjectRepository projectRepository;
 
-    public ProfessorController(ProjectRepository projectRepository) {
+    private final ApplicationService applications;
+
+    public ProfessorController(ProjectRepository projectRepository, ApplicationService applications) {
         this.projectRepository = projectRepository;
+        this.applications = applications;
     }
 
     /**
@@ -44,19 +51,33 @@ public class ProfessorController {
     // ====== DASHBOARD =======
 
     @GetMapping
-    public String dashboard(Model model) {
+    public String dashboard(Model model, Authentication user) {
         model.addAttribute("totalProjects", projectRepository.countByStatusNot(ProjectStatus.DELETED));
         model.addAttribute("activeProjects", projectRepository.countByStatus(ProjectStatus.ACTIVE));
-        // TODO: replace with the real counts once the Application and Presentation
-        // entities/repositories exist (owned by other team members).
-        model.addAttribute("totalApplications", 0L);
-        model.addAttribute("upcomingPresentations", 0L);
+        model.addAttribute("totalApplications", applications.countPendingApplications(user.getName(), isAdmin(user)));
+        model.addAttribute("upcomingPresentations", projectRepository.countScheduledPresentations(
+                ProjectStatus.ACTIVE, user.getName(), isAdmin(user)));
         model.addAttribute("recentProjects",
                 projectRepository.findTop5ByStatusNotOrderByCreatedAtDesc(ProjectStatus.DELETED));
         return "professor/dashboard";
     }
 
     // -===== Add Project =======
+
+    @GetMapping("/projects")
+    public String projects(Authentication user, Model model) {
+        boolean admin = isAdmin(user);
+        var projects = admin ? projectRepository.findByStatusNotOrderByTitleAsc(ProjectStatus.DELETED)
+                : projectRepository.findByProfessorUsernameAndStatusNotOrderByTitleAsc(
+                        user.getName(), ProjectStatus.DELETED);
+        model.addAttribute("projects", projects);
+        model.addAttribute("admin", admin);
+        return "professor/projects";
+    }
+
+    private boolean isAdmin(Authentication user) {
+        return AuthorityUtils.authorityListToSet(user.getAuthorities()).contains(Role.ADMIN.authority());
+    }
 
     @GetMapping("/projects/new")
     public String newProjectForm(Model model) {

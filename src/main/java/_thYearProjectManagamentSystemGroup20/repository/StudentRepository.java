@@ -8,6 +8,8 @@ import java.util.List;
 
 @RepositoryRestResource(path = "students")
 public interface StudentRepository extends CrudRepository<Student, Long> {
+    java.util.Optional<Student> findByStudentNumber(String studentNumber);
+
     List<Student> findByAssigned(boolean assigned);
     long countByAssigned(boolean assigned);
 }

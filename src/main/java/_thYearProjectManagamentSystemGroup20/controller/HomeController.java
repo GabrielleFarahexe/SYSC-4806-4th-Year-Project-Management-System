@@ -1,5 +1,6 @@
 package _thYearProjectManagamentSystemGroup20.controller;
 
+import _thYearProjectManagamentSystemGroup20.model.Role;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
@@ -51,10 +52,10 @@ public class HomeController {
                 .filter(authority -> authority.startsWith("ROLE_"))
                 .collect(Collectors.toSet());
 
-        if (roles.contains("ROLE_COORDINATOR")) {
+        if (roles.contains(Role.COORDINATOR.authority())) {
             return "redirect:/coordinator/dashboard";
         }
-        if (roles.contains("ROLE_PROFESSOR")) {
+        if (roles.contains(Role.PROFESSOR.authority())) {
             return "redirect:/professor";
         }
         return "redirect:/student/dashboard";

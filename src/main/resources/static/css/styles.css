@@ -596,6 +596,11 @@ h3 { font-size: 1rem; }
 
 /* ---------- Project cards ---------- */
 
+.project-actions .button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 .project-list {
     display: grid;
     gap: 1rem;
@@ -619,6 +624,10 @@ h3 { font-size: 1rem; }
 }
 
 /* ---------- Availability grid ---------- */
+
+.availability-project {
+    max-width: 32rem;
+}
 
 .availability-grid {
     width: 100%;
@@ -807,4 +816,34 @@ h3 { font-size: 1rem; }
     align-items: flex-end;
     gap: 0.5rem;
     white-space: nowrap;
+}
+
+.slot input:disabled + span {
+    background: #e9eef5;
+    border-color: var(--border);
+    cursor: not-allowed;
+}
+
+.slot .unavailable {
+    color: var(--muted);
+}
+
+.presentation-filters,
+.presentation-room {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.presentation-filters {
+    margin-bottom: 1rem;
+}
+
+.presentation-room {
+    margin-bottom: 0;
+}
+
+.presentation-room select {
+    width: auto;
 }

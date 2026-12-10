@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -22,6 +23,10 @@ public class ProjectService {
 
     public List<Project> getActiveProjects() {
         return projectRepository.findByStatusOrderByTitleAsc(ProjectStatus.ACTIVE);
+    }
+
+    public Optional<Project> getAssignedProject(String username) {
+        return projectRepository.findByMemberUsernamesContaining(username);
     }
 
     public List<Project> searchProjects(String keyword, String program) {

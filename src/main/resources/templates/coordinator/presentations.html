@@ -1,40 +1,65 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Presentations')}"></head>
+<head th:replace="~{fragments/layout :: head('Schedule Presentations')}"></head>
 <body><div class="app">
     <aside th:replace="~{fragments/layout :: sidebar('coordinator', 'presentations')}"></aside>
     <div class="app-main">
         <header th:replace="~{fragments/layout :: topbar('Coordinator')}"></header>
         <main class="content">
-            <h1>Presentations</h1>
+            <h1>Schedule Presentations</h1>
+            <p class="alert alert-success" th:if="${success}" role="status" th:text="${success}"></p>
             <p th:if="${error}" role="alert" th:text="${error}"></p>
+            <form class="filters presentation-filters" method="get" th:action="@{/coordinator/presentations}">
+                <label for="filter-room">Room</label>
+                <select id="filter-room" name="room" onchange="this.form.requestSubmit()">
+                    <option value="">All rooms</option>
+                    <option th:each="room : ${rooms}" th:value="${room.number}" th:text="|Room ${room.number}|"
+                            th:selected="${room.number == filterRoom}"></option>
+                </select>
+            </form>
             <section class="card">
-                <table class="table">
-                    <thead><tr><th>Project name</th><th>Professor name</th><th>Availability</th><th>Scheduled</th></tr></thead>
-                    <tbody><tr th:each="project : ${projects}">
+                <table class="table" th:unless="${projects.isEmpty()}">
+                    <thead><tr><th scope="col">Project ID</th><th scope="col">Project name</th><th scope="col">Assigned students</th><th scope="col">Professor</th><th scope="col">Scheduling</th><th scope="col">Scheduled</th><th scope="col">Room</th></tr></thead>
+                    <tbody><tr th:each="project : ${projects}" th:with="allowedSlots=${common[project.id]}">
+                        <td th:text="${project.id}"></td>
                         <td th:text="${project.title}"></td>
+                        <td th:text="${#strings.setJoin(project.memberUsernames, ', ')}"></td>
                         <td th:text="${project.professorUsername ?: 'Unassigned'}"></td>
                         <td>
-                            <button type="button" class="button" th:text="${project.scheduledSlot == null ? 'View availability' : 'Change availability'}"
-                                    onclick="this.nextElementSibling.showModal()">View availability</button>
+                            <button type="button" class="button" th:text="${project.scheduledSlot == null ? 'Select manually' : 'Reschedule manually'}"
+                                    onclick="this.nextElementSibling.showModal()">Select manually</button>
                             <dialog class="presentation-picker"
                                     th:attr="aria-label=${project.title + ' presentation availability'}"
-                                    th:with="allowedSlots=${common[project.id]}, scheduling=true">
-                                <h2 th:text="${project.title}"></h2>
-                                <p th:text="${allowedSlots.isEmpty()} ? 'No common times are available.' : 'Choose one green time shared by the professor and project team.'"></p>
+                                    th:with="scheduling=true">
+                                <h2 th:text="|#${project.id} · ${project.title}|"></h2>
+                                <p th:text="${allowedSlots.isEmpty()} ? 'No common times are available.' : 'Choose a time shared by the professor and project team.'"></p>
                                 <form method="post" th:action="@{/coordinator/presentations/{id}(id=${project.id})}">
                                     <table th:replace="~{fragments/availability-grid :: grid}"></table>
                                     <div class="form-actions">
                                         <button type="button" class="button secondary" onclick="this.closest('dialog').close()">Cancel</button>
-                                        <button type="submit" class="button" th:disabled="${allowedSlots.isEmpty()}" th:text="${project.scheduledSlot == null ? 'Schedule' : 'Reschedule'}">Schedule</button>
+                                        <button type="submit" class="button" th:disabled="${allowedSlots.isEmpty()}" th:text="${project.scheduledSlot == null ? 'Confirm slot' : 'Confirm new slot'}">Schedule</button>
                                     </div>
                                 </form>
                             </dialog>
                         </td>
-                        <td th:text="${project.scheduledSlot == null ? 'Pending' : 'Done · ' + #strings.capitalize(#strings.toLowerCase(#strings.substringBefore(project.scheduledSlot, '_'))) + ' ' + #strings.substringAfter(project.scheduledSlot, '_') + ':00'}"></td>
+                        <td th:text="${project.scheduledSlot == null ? '—'
+                                : #strings.capitalize(#strings.toLowerCase(#strings.substringBefore(project.scheduledSlot, '_')))
+                                + ' ' + #strings.substringAfter(project.scheduledSlot, '_') + ':00'}"></td>
+                        <td>
+                            <form class="field presentation-room" method="post" th:action="@{/coordinator/presentations/{id}/room(id=${project.id})}">
+                                <select name="room" required onchange="this.form.requestSubmit()"
+                                        th:disabled="${project.scheduledSlot == null}" th:attr="aria-label=|Room for project #${project.id}|">
+                                    <option value="" disabled th:selected="${project.presentationRoom == null}"
+                                            th:text="${project.scheduledSlot == null ? 'Schedule a time first' : 'Select room'}">Select room</option>
+                                    <option th:each="room : ${rooms}" th:value="${room.number}" th:text="|Room ${room.number}|"
+                                            th:selected="${room == project.presentationRoom}"></option>
+                                </select>
+                            </form>
+                        </td>
                     </tr></tbody>
                 </table>
-                <p th:if="${projects.isEmpty()}">No active projects.</p>
+                <p th:if="${projects.isEmpty()}" th:text="${filterRoom != null}
+                        ? 'No projects match these filters.' : 'No active projects have assigned students.'"></p>
             </section>
         </main>
     </div>

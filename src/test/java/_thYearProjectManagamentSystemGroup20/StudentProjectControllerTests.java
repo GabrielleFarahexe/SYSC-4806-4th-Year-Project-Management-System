@@ -193,6 +193,20 @@ class StudentProjectControllerTests {
     }
 
     @Test
+    void dashboardShowsAssignedProjectWithoutAnApplication() throws Exception {
+        Project project = new Project("Assigned project", "Team project", Set.of(), 1);
+        project.assignTeam("professor", Set.of("admin"));
+        projectRepository.save(project);
+
+        mockMvc.perform(get("/student/dashboard").with(user("admin").roles("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("assignedProject", project))
+                .andExpect(content().string(containsString(">My Project</h2>")))
+                .andExpect(content().string(containsString(">Assigned</span>")))
+                .andExpect(content().string(not(containsString("No Project Yet"))));
+    }
+
+    @Test
     void dashboardFeaturesAtMostThreeProjects() throws Exception {
         Project a = save("A Project", "a", Set.of(), 1);
         Project b = save("B Project", "b", Set.of(), 1);

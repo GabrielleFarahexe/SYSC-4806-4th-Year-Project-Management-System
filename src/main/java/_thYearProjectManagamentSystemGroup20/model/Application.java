@@ -4,15 +4,16 @@ import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
-// A student's application to a project. Each student can apply to one project.
+// A student's application to a project.
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"student_username", "project_id"}))
 public class Application {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String studentUsername;
 
     @ManyToOne(optional = false)
@@ -20,6 +21,20 @@ public class Application {
 
     @Column(nullable = false)
     private LocalDateTime appliedAt;
+
+    public enum Status { PENDING, APPROVED, CLOSED }
+
+    @Enumerated(EnumType.STRING)
+    private Status status = Status.PENDING;
+
+    public Status getStatus() { return status == null ? Status.PENDING : status; }
+
+    @Transient
+    public boolean isPending() { return getStatus() == Status.PENDING; }
+
+    public void approve() { status = Status.APPROVED; }
+
+    public void close() { status = Status.CLOSED; }
 
     protected Application() {
         // required by JPA

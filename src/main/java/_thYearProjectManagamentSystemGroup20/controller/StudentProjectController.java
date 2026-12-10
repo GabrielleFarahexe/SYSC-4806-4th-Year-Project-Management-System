@@ -42,7 +42,8 @@ public class StudentProjectController {
         model.addAttribute("totalPrograms", projectService.getProgramsInUse().size());
         model.addAttribute("totalSpots", totalSpots);
         model.addAttribute("featuredProjects", projects.subList(0, Math.min(3, projects.size())));
-        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName()).orElse(null));
+        model.addAttribute("assignedProject", projectService.getAssignedProject(authentication.getName()).orElse(null));
+        model.addAttribute("myApplications", applicationService.getApplications(authentication.getName()));
 
         return "student/dashboard";
     }
@@ -59,7 +60,9 @@ public class StudentProjectController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("selectedProgram", program);
         model.addAttribute("spotsLeft", applicationService.spotsLeft(projects));
-        model.addAttribute("myApplication", applicationService.getApplication(authentication.getName()).orElse(null));
+        model.addAttribute("assignedProject", projectService.getAssignedProject(authentication.getName()).orElse(null));
+        model.addAttribute("appliedProjectIds", applicationService.getApplications(authentication.getName()).stream()
+                .map(application -> application.getProject().getId()).collect(java.util.stream.Collectors.toSet()));
 
         return "student/projects";
     }

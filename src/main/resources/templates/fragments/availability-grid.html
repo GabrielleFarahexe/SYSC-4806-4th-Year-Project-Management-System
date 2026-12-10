@@ -9,14 +9,16 @@
                     <tbody>
                     <tr th:each="hour : ${hours}">
                         <td th:text="${hour + ':00 - ' + (hour + 1) + ':00'}">9:00 - 10:00</td>
-                        <td th:each="day : ${days}">
+                        <td th:each="day : ${days}"
+                            th:with="slotValue=${day.name() + '_' + hour}, booked=${reserved != null and reserved.contains(slotValue)}, offered=${offeredElsewhere != null and offeredElsewhere.contains(slotValue)}">
                             <label class="slot">
                                 <input th:type="${scheduling == true ? 'radio' : 'checkbox'}" th:name="${scheduling == true ? 'slot' : 'slots'}" th:required="${scheduling == true}"
-                                       th:value="${day.name() + '_' + hour}"
-                                       th:disabled="${(reserved != null and reserved.contains(day.name() + '_' + hour)) or (allowedSlots != null and !allowedSlots.contains(day.name() + '_' + hour))}"
-                                       th:checked="${selectedSlots != null and selectedSlots.contains(day.name() + '_' + hour)}"
-                                       th:attr="aria-label=${day.name() + ' ' + hour + ':00'}">
-                                <span>✓</span>
+                                       th:value="${slotValue}"
+                                       th:disabled="${booked or offered or (allowedSlots != null and !allowedSlots.contains(slotValue))}"
+                                       th:checked="${selectedSlots != null and selectedSlots.contains(slotValue)}"
+                                       th:attr="aria-label=${day.name() + ' ' + hour + ':00' + (booked ? ' (booked)' : (offered ? ' (offered to another project)' : ''))}">
+                                <span th:classappend="${booked or offered} ? 'unavailable'"
+                                      th:text="${booked ? 'Booked' : (offered ? 'Offered' : '✓')}">✓</span>
                             </label>
                         </td>
                     </tr>

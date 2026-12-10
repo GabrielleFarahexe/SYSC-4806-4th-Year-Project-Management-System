@@ -44,6 +44,9 @@ class ProfessorControllerWebMvcTest {
     @MockitoBean
     private ProjectRepository projectRepository;
 
+    @MockitoBean
+    private _thYearProjectManagamentSystemGroup20.service.ApplicationService applications;
+
     @Test
     void dashboardPutsRepositoryCountsInModel() throws Exception {
         Project recent = new Project("Drone Swarm", "Coordinate drones", Set.of(Program.SOFTWARE_ENGINEERING), 3);

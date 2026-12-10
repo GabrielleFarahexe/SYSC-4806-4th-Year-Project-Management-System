@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Projects')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('professor', 'projects')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Professor')}"></header>
+        <main class="content">
+            <h1 th:text="${admin ? 'All Projects' : 'My Projects'}">Projects</h1>
+            <section class="card">
+                <p th:if="${projects.isEmpty()}">No projects yet.</p>
+                <table class="table" th:unless="${projects.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th scope="col">Project ID</th>
+                        <th scope="col">Project</th>
+                        <th scope="col">Professor</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="project : ${projects}">
+                        <td th:text="${project.id}"></td>
+                        <td th:text="${project.title}"></td>
+                        <td th:text="${project.professorUsername ?: 'Unassigned'}"></td>
+                        <td th:text="${#strings.capitalize(#strings.toLowerCase(project.status.name()))}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>
