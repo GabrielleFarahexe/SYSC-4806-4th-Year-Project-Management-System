@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student Messages')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('student', 'messages')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Student')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <div>
+                    <h1>Messages</h1>
+                    <p class="muted">
+                        Reminders from your coordinator for <strong th:text="${studentUsername}">student@cmail.carleton.ca</strong>
+                        &middot; Unread: <strong th:text="${unreadCount}">0</strong>
+                    </p>
+                </div>
+            </div>
+
+            <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-error" th:if="${error}" th:text="${error}"></div>
+
+            <section class="card">
+                <div class="empty-state" th:if="${#lists.isEmpty(messages)}">
+                    <h2>No messages yet</h2>
+                    <p class="muted">When the coordinator sends you a reminder, it will appear here with the time sent.</p>
+                </div>
+
+                <div class="project-list" th:unless="${#lists.isEmpty(messages)}">
+                    <article class="card project-item" th:each="msg : ${messages}">
+                        <div>
+                            <div class="card-header">
+                                <h3 th:text="${msg.subject}">Project Reminder</h3>
+                                <span class="badge" th:classappend="${!msg.read} ? 'warning' : 'success'"
+                                      th:text="${!msg.read} ? 'Unread' : 'Read'">Unread</span>
+                            </div>
+                            <p class="muted">
+                                From: <strong th:text="${msg.sentBy}">Coordinator</strong>
+                                &middot; Sent: <strong th:text="${#temporals.format(msg.sentAt, 'yyyy-MM-dd HH:mm')}">2026-12-09 22:50</strong>
+                            </p>
+                            <p th:text="${msg.message}">Reminder message body</p>
+                        </div>
+
+                        <div class="project-actions" th:if="${!msg.read}">
+                            <form th:action="@{/student/messages/read}" method="post">
+                                <input type="hidden" name="messageId" th:value="${msg.id}" />
+                                <button type="submit" class="button small">Mark as Read</button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

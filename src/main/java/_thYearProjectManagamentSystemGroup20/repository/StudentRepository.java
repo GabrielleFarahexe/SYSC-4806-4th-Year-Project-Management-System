@@ -11,5 +11,7 @@ import java.util.Optional;
 public interface StudentRepository extends CrudRepository<Student, Long> {
     List<Student> findByAssigned(boolean assigned);
     long countByAssigned(boolean assigned);
+    Optional<Student> findByEmailIgnoreCase(String email);
     Optional<Student> findByStudentNumber(String studentNumber);
+    Optional<Student> findByNameIgnoreCase(String name);
 }
