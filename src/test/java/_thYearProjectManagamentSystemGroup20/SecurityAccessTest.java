@@ -198,7 +198,6 @@ class SecurityAccessTest {
                 .andExpect(content().string(containsString("Dashboard roles")));
     }
 
-}
     // ----- Coordinator student pages -----
 
     private static final String[] COORDINATOR_STUDENT_PAGES = {
