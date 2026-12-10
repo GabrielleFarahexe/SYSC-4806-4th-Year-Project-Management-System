@@ -3,6 +3,9 @@ package _thYearProjectManagamentSystemGroup20;
 import _thYearProjectManagamentSystemGroup20.Availability.AvailabilityController;
 import _thYearProjectManagamentSystemGroup20.Availability.AvailabilityService;
 import _thYearProjectManagamentSystemGroup20.config.SecurityConfig;
+import _thYearProjectManagamentSystemGroup20.model.Project;
+import _thYearProjectManagamentSystemGroup20.service.PresentationService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -43,9 +46,23 @@ class AvailabilityControllerWebMvcTest {
     @MockitoBean
     private AvailabilityService availabilityService;
 
+    @MockitoBean
+    private PresentationService presentationService;
+
+    private final Project project = new Project();
+
+    @BeforeEach
+    void setUp() {
+        project.setId(1L);
+        project.setTitle("Example project");
+        when(presentationService.availabilityProjects("student", false, false)).thenReturn(List.of(project));
+        when(presentationService.availabilityProjects("admin", false, false)).thenReturn(List.of(project));
+        when(presentationService.availabilityProjects("admin", true, false)).thenReturn(List.of(project));
+    }
+
     @Test
     void showAvailabilityLoadsSlotsForLoggedInUser() throws Exception {
-        when(availabilityService.getAvailability("student")).thenReturn(List.of("MONDAY_9"));
+        when(availabilityService.getAvailability("student", project, false)).thenReturn(List.of("MONDAY_9"));
 
         mockMvc.perform(get("/availability"))
                 .andExpect(status().isOk())
@@ -65,8 +82,8 @@ class AvailabilityControllerWebMvcTest {
                 .andExpect(content().string(not(containsString("Add Project"))))
                 .andExpect(content().string(containsString("action=\"/student/availability\"")));
 
-        mockMvc.perform(post("/student/availability").with(csrf()))
-                .andExpect(redirectedUrl("/student/availability"));
+        mockMvc.perform(post("/student/availability").with(csrf()).param("projectId", "1"))
+                .andExpect(redirectedUrl("/student/availability?projectId=1"));
 
         mockMvc.perform(get("/professor/availability"))
                 .andExpect(status().isOk())
@@ -75,29 +92,29 @@ class AvailabilityControllerWebMvcTest {
 
     @Test
     void saveAvailabilityPassesSlotsToService() throws Exception {
-        mockMvc.perform(post("/availability").with(csrf())
+        mockMvc.perform(post("/availability").with(csrf()).param("projectId", "1")
                         .param("slots", "MONDAY_9", "FRIDAY_15"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/availability"))
+                .andExpect(redirectedUrl("/availability?projectId=1"))
                 .andExpect(flash().attribute("success", "Availability saved successfully!"));
 
-        verify(availabilityService).saveAvailability("student", List.of("MONDAY_9", "FRIDAY_15"));
+        verify(presentationService).saveAvailability(1L, "student", false, false, List.of("MONDAY_9", "FRIDAY_15"));
     }
 
     @Test
     void saveWithNoSlotsPassesEmptyList() throws Exception {
-        mockMvc.perform(post("/availability").with(csrf()))
+        mockMvc.perform(post("/availability").with(csrf()).param("projectId", "1"))
                 .andExpect(status().is3xxRedirection());
 
-        verify(availabilityService).saveAvailability("student", List.of());
+        verify(presentationService).saveAvailability(1L, "student", false, false, List.of());
     }
 
     @Test
     void invalidSlotReturnsBadRequest() throws Exception {
         doThrow(new IllegalArgumentException("bad slot"))
-                .when(availabilityService).saveAvailability(eq("student"), anyList());
+                .when(presentationService).saveAvailability(eq(1L), eq("student"), eq(false), eq(false), anyList());
 
-        mockMvc.perform(post("/availability").with(csrf())
+        mockMvc.perform(post("/availability").with(csrf()).param("projectId", "1")
                         .param("slots", "SUNDAY_3"))
                 .andExpect(status().isBadRequest());
     }
@@ -107,7 +124,7 @@ class AvailabilityControllerWebMvcTest {
         mockMvc.perform(post("/availability").param("slots", "MONDAY_9"))
                 .andExpect(status().isForbidden());
 
-        verify(availabilityService, never()).saveAvailability(any(), anyList());
+        verify(presentationService, never()).saveAvailability(any(), any(), eq(false), eq(false), anyList());
     }
 
     @Test

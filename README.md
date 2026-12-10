@@ -61,16 +61,20 @@ Opening the site goes to the login page. Each role only sees its own page/dashbo
 
 ![UML Class Diagram](docs/UML.png)
 
+## Demo Scheduling
+
+The admin account can switch between Student, Professor, and Coordinator to try the scheduling workflow. It uses demo projects and bookings, so reserving a slot in the demo does not block a regular presentation.
+
 ## Database Schema
 
 The full schema is in [`docs/schema.sql`](docs/schema.sql). Hibernate generates it from the JPA entities.
 
 | Table | Entity | Contents |
 |---|---|---|
-| `project` | `Project` | Title, description, required students (1–10), status (`ACTIVE` / `ARCHIVED` / `DELETED`), created date |
+| `project` | `Project` | Title, description, required students (1–10), status (`ACTIVE` / `ARCHIVED` / `DELETED`), created date, scheduled presentation weekday and hour |
 | `project_program_restrictions` | `Project.programRestrictions` | Programs a project is limited to (none = open to all programs) |
 | `students` | `Student` | Student number, name, email, whether they are assigned to a project |
-| `availability` | `Availability` | Presentation availability: username, day of week, start hour |
+| `availability` | `Availability` | Presentation availability by project, participant role, weekday, and start hour |
 
 To regenerate the file after changing an entity, run the app with the `schema` profile, then stop it once it has started:
 

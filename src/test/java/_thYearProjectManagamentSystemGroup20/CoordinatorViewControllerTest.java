@@ -1,6 +1,15 @@
 package _thYearProjectManagamentSystemGroup20;
 
 import _thYearProjectManagamentSystemGroup20.model.Student;
+import _thYearProjectManagamentSystemGroup20.model.AppUser;
+import _thYearProjectManagamentSystemGroup20.model.ApplicationStatus;
+import _thYearProjectManagamentSystemGroup20.model.Project;
+import _thYearProjectManagamentSystemGroup20.model.Role;
+import _thYearProjectManagamentSystemGroup20.repository.AppUserRepository;
+import _thYearProjectManagamentSystemGroup20.repository.ApplicationRepository;
+import _thYearProjectManagamentSystemGroup20.repository.ProjectRepository;
+
+import java.util.Set;
 import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +38,15 @@ class CoordinatorViewControllerTest {
 
     @Autowired
     private StudentRepository studentRepository;
+
+    @Autowired
+    private AppUserRepository users;
+
+    @Autowired
+    private ApplicationRepository applications;
+
+    @Autowired
+    private ProjectRepository projects;
 
     @BeforeEach
     void clearStudents() {
@@ -62,6 +80,7 @@ class CoordinatorViewControllerTest {
 
     @Test
     void dashboardWithNoStudentsShowsZeroCounts() throws Exception {
+        users.findByUsername("student").ifPresent(users::delete);
         mockMvc.perform(get("/coordinator/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("coordinator/dashboard"))
@@ -156,5 +175,28 @@ class CoordinatorViewControllerTest {
         mockMvc.perform(post("/coordinator/students/{id}/remind", 999_999L).with(csrf()))
                 .andExpect(redirectedUrl("/coordinator/students/unassigned"))
                 .andExpect(flash().attributeCount(0));
+    }
+
+    @Test
+    void studentsPageShowsAcceptedProjectWithoutProfileAndHidesLegacyFixture() throws Exception {
+        studentRepository.save(new Student("101200001", "Maya Chen", "maya.chen@example.com",
+                "Software Engineering", false));
+        users.save(new AppUser("student-without-profile", "unused", Set.of(Role.STUDENT)));
+        Project project = new Project("Database Project", "Description", Set.of(), 1);
+        project.setOwnerUsername("professor");
+        var application = new _thYearProjectManagamentSystemGroup20.model.Application(
+                "student-without-profile", projects.save(project));
+        application.setStatus(ApplicationStatus.ACCEPTED);
+        applications.save(application);
+
+        mockMvc.perform(get("/coordinator/students"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("student-without-profile")))
+                .andExpect(content().string(containsString("Database Project")))
+                .andExpect(content().string(not(containsString("Maya Chen"))));
+        mockMvc.perform(get("/coordinator/students/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("student-without-profile"))))
+                .andExpect(content().string(not(containsString("Software Eng."))));
     }
 }

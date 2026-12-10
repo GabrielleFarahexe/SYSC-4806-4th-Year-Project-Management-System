@@ -45,12 +45,16 @@
 
                 <table class="table" th:unless="${#lists.isEmpty(pendingApplications)}">
                     <thead>
-                    <tr><th>Student</th><th>Project</th><th>Applied</th><th>Decision</th></tr>
+                    <tr>
+                        <th>Student</th><th>Project</th><th th:if="${admin}">Professor</th>
+                        <th>Applied</th><th>Decision</th>
+                    </tr>
                     </thead>
                     <tbody>
                     <tr th:each="a : ${pendingApplications}">
                         <td th:text="${a.studentUsername}">student</td>
                         <td th:text="${a.project.title}">Project</td>
+                        <td th:if="${admin}" th:text="${a.project.ownerUsername}"></td>
                         <td th:text="${#temporals.format(a.appliedAt, 'MMM d, HH:mm')}">Nov 11, 14:00</td>
                         <td>
                             <div class="row-actions">

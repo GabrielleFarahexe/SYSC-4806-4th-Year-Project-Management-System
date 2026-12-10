@@ -56,9 +56,9 @@ class ProfessorControllerWebMvcTest {
     void dashboardPutsRepositoryCountsInModel() throws Exception {
         Project recent = new Project("Drone Swarm", "Coordinate drones", Set.of(Program.SOFTWARE_ENGINEERING), 3);
         recent.setCreatedAt(LocalDateTime.of(2026, 11, 1, 10, 0));
-        when(projectRepository.countByOwnerUsernameAndStatusNot("prof", ProjectStatus.DELETED)).thenReturn(7L);
-        when(projectRepository.countByOwnerUsernameAndStatus("prof", ProjectStatus.ACTIVE)).thenReturn(4L);
-        when(projectRepository.findTop5ByOwnerUsernameAndStatusNotOrderByCreatedAtDesc("prof", ProjectStatus.DELETED))
+        when(projectRepository.countByOwnerUsernameAndDemoProjectAndStatusNot("prof", false, ProjectStatus.DELETED)).thenReturn(7L);
+        when(projectRepository.countByOwnerUsernameAndDemoProjectAndStatus("prof", false, ProjectStatus.ACTIVE)).thenReturn(4L);
+        when(projectRepository.findTop5ByOwnerUsernameAndDemoProjectAndStatusNotOrderByCreatedAtDesc("prof", false, ProjectStatus.DELETED))
                 .thenReturn(List.of(recent));
 
         mockMvc.perform(get("/professor"))
@@ -146,7 +146,7 @@ class ProfessorControllerWebMvcTest {
     @Test
     void acceptFromDashboardRedirectsBackToDashboard() throws Exception {
         Project project = new Project("Drone Swarm", "Coordinate drones", Set.of(), 3);
-        when(applicationService.accept(9L, "prof"))
+        when(applicationService.accept(9L, "prof", false))
                 .thenReturn(new _thYearProjectManagamentSystemGroup20.model.Application("student", project));
 
         mockMvc.perform(post("/professor/applications/9/accept").param("from", "dashboard").with(csrf()))
@@ -156,7 +156,7 @@ class ProfessorControllerWebMvcTest {
 
     @Test
     void redirectTargetCannotBeChosenFreely() throws Exception {
-        when(applicationService.reject(9L, "prof")).thenThrow(new IllegalStateException("already"));
+        when(applicationService.reject(9L, "prof", false)).thenThrow(new IllegalStateException("already"));
 
         mockMvc.perform(post("/professor/applications/9/reject").param("from", "https://evil.example").with(csrf()))
                 .andExpect(redirectedUrl("/professor/applications"));
