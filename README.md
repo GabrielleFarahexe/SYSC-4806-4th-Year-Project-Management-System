@@ -2,7 +2,7 @@
 
 A web-based project management platform designed to support the fourth-year engineering project process at Carleton University.
 
-The system will provide a centralized platform for students, professors, and project coordinators to manage project topics, student applications, oral presentations, and final report submissions.
+The system provides a centralized platform for students, professors, and project coordinators to manage project topics, student applications, oral presentations, and final report submissions.
 
 ## Links
 
@@ -21,31 +21,31 @@ The system will provide a centralized platform for students, professors, and pro
 
 Opening the site goes to the login page. Each role only sees its own page/dashboard.
 
-## Current Status (Milestone 2)
+## Current Status (Milestone 3 – Final Demo)
 **Completed**
-- Role-based login: student, professor and coordinator each have their own pages
-- Student dashboard, Browse Projects with keyword search and program filter
-- Professor dashboard and Add Project form with validation
-- Coordinator dashboard with student counts
+- Role-based login, with users stored in the database and student logins linked to `Student` records (#54)
+- Students browse and search projects, apply with capacity limits, and see their project on the dashboard
+- Professors add, edit, archive, restore and delete their own projects, and accept or reject applications (#62)
+- Coordinator dashboard shows students without a project
 - Presentation availability for students and professors
-- One shared `Project` entity, so projects professors add show up for students
+- PostgreSQL on Azure, so data persists across restarts (#47)
 - CI on every PR, 2 required approvals to merge, deployed to Azure
 
-**In progress**
-- Students apply to a project with a capacity limit (#22)
-- Restyling all pages to match the UI mockup (#28)
+**In review**
+- Presentation room allocation and scheduling (#61)
+- Coordinator reminders for students without a project (#58)
+- Final report submission with a coordinator-set deadline (#63)
 
-## Next Sprint Plan (Sprint 3 – Final Demo, Dec 10)
+## Sprint 3 Responsibilities
 | Feature | Owner |
 |---|---|
-| Students apply to a project, with capacity limits, and see it in "My project" | Gabrielle |
-| Store users in the database and link student logins to the Student entity | Gabrielle |
-| Presentation room allocation and scheduling using submitted availability | Jordan |
-| Professors manage projects (edit, archive, delete) and accept or reject applications | Aryan |
-| Coordinator sees students without a project and sends reminder emails | Jumana |
+| Students apply to a project with capacity limits | Gabrielle |
+| Store users in the database and link student logins to `Student` records | Gabrielle |
+| Presentation room allocation and scheduling | Jordan |
+| Professors manage projects and accept or reject applications | Aryan |
+| Coordinator reminders for students without a project | Jumana |
 | Move to PostgreSQL so data persists on Azure | Matthew |
 | Final report submission with a coordinator-set deadline | Jumana & Matthew |
-| Remove or finish links to unbuilt pages (no dangling links for the final demo) | Everyone |
 
 ## Team Members
 
@@ -71,6 +71,8 @@ The full schema is in [`docs/schema.sql`](docs/schema.sql). Hibernate generates 
 | `project_program_restrictions` | `Project.programRestrictions` | Programs a project is limited to (none = open to all programs) |
 | `students` | `Student` | Student number, name, email, whether they are assigned to a project |
 | `availability` | `Availability` | Presentation availability: username, day of week, start hour |
+| `application` | `Application` | A student's application to a project, with status (`PENDING` / `ACCEPTED` / `REJECTED`) |
+| `app_users` | `AppUser` | Login accounts, password hashes and roles |
 
 To regenerate the file after changing an entity, run the app with the `schema` profile, then stop it once it has started:
 
@@ -82,13 +84,13 @@ To regenerate the file after changing an entity, run the app with the `schema` p
 
 The Fourth-Year Project Management System aims to simplify and organize the administration of fourth-year engineering projects.
 
-The application will support three main user roles:
+The application supports three main user roles:
 
 - **Students:** Browse available project topics, apply to projects, provide presentation availability, and submit final reports.
 - **Professors:** Create, manage, archive, and delete project topics.
 - **Project Coordinators:** Monitor student project selections, send reminders, coordinate oral presentations, and manage submission deadlines.
 
-## Planned Features
+## Features
 
 - Project topic creation and management.
 - Project descriptions, program restrictions, and student capacity.
@@ -113,13 +115,11 @@ The project is being developed using:
 | Spring Data JPA | Database interaction |
 | Maven | Dependency management and build automation |
 | Thymeleaf | Server-side HTML rendering |
-| H2 | Temporary development database |
-| PostgreSQL | Planned production database |
+| H2 | Local development and test database |
+| PostgreSQL | Production database on Azure |
 | GitHub | Version control and collaboration |
 | GitHub Actions | Continuous integration |
 | Microsoft Azure | Application hosting |
-
-*The technology stack and deployment configuration are subject to change during development.*
 
 ## Getting Started
 
@@ -170,9 +170,7 @@ http://localhost:8080
 
 ## Development Process
 
-Development will be organized into three two-week sprints.
-
-Each sprint will focus on implementing and testing a portion of the system's functionality.
+Development was organized into three two-week sprints, each implementing and testing a portion of the system's functionality.
 
 ## Repository Structure
 
