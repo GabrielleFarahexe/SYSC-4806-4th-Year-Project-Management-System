@@ -8,15 +8,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Stream;
 
 @Controller
 public class StudentMessageController {
-
-    private static final Set<String> STUDENT_DEMO_USERNAMES = Set.of("student", "admin");
 
     private final ReminderMessageRepository reminderMessageRepository;
 
@@ -31,53 +28,71 @@ public class StudentMessageController {
         return authentication.getName().trim();
     }
 
+    private boolean isDemoStudentUser(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        String lower = value.trim().toLowerCase();
+        return lower.equals("student") || lower.equals("admin");
+    }
+
+    private void addUniqueMessages(List<ReminderMessage> target, List<ReminderMessage> source) {
+        for (ReminderMessage candidate : source) {
+            boolean alreadyPresent = false;
+            for (ReminderMessage existing : target) {
+                if (existing.getId() != null && existing.getId().equals(candidate.getId())) {
+                    alreadyPresent = true;
+                    break;
+                }
+            }
+            if (!alreadyPresent) {
+                target.add(candidate);
+            }
+        }
+    }
+
     private List<ReminderMessage> getInboxMessages(String username) {
         if (username.isBlank()) {
             return List.of();
         }
-        if (STUDENT_DEMO_USERNAMES.contains(username.toLowerCase())) {
-            List<ReminderMessage> byStudent =
-                    reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc("student");
-            List<ReminderMessage> byAdmin =
-                    reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc("admin");
+        if (isDemoStudentUser(username)) {
+            List<ReminderMessage> combined = new ArrayList<>();
+            addUniqueMessages(combined,
+                    reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc("student"));
+            addUniqueMessages(combined,
+                    reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc("admin"));
+            addUniqueMessages(combined,
+                    reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc(username));
 
-            return Stream.concat(byStudent.stream(), byAdmin.stream())
-                    .sorted(Comparator.comparing(ReminderMessage::getSentAt,
-                            Comparator.nullsLast(Comparator.reverseOrder())))
-                    .toList();
+            combined.sort(Comparator.comparing(ReminderMessage::getSentAt,
+                    Comparator.nullsLast(Comparator.reverseOrder())));
+            return combined;
         }
         return reminderMessageRepository.findByRecipientUsernameIgnoreCaseOrderBySentAtDesc(username);
     }
 
     private long getInboxUnreadCount(String username) {
-        if (username.isBlank()) {
-            return 0;
+        long count = 0;
+        for (ReminderMessage msg : getInboxMessages(username)) {
+            if (!msg.isRead()) {
+                count++;
+            }
         }
-        if (STUDENT_DEMO_USERNAMES.contains(username.toLowerCase())) {
-            return reminderMessageRepository.countByRecipientUsernameIgnoreCaseAndReadFalse("student")
-                    + reminderMessageRepository.countByRecipientUsernameIgnoreCaseAndReadFalse("admin");
-        }
-        return reminderMessageRepository.countByRecipientUsernameIgnoreCaseAndReadFalse(username);
+        return count;
     }
 
     private void markMessageReadForUser(Long messageId, String username) {
         if (username.isBlank()) {
             return;
         }
-        if (STUDENT_DEMO_USERNAMES.contains(username.toLowerCase())) {
-            reminderMessageRepository.findByIdAndRecipientUsernameIgnoreCase(messageId, "student")
-                    .or(() -> reminderMessageRepository.findByIdAndRecipientUsernameIgnoreCase(messageId, "admin"))
-                    .ifPresent(msg -> {
-                        msg.setRead(true);
-                        reminderMessageRepository.save(msg);
-                    });
-            return;
-        }
-        reminderMessageRepository.findByIdAndRecipientUsernameIgnoreCase(messageId, username)
-                .ifPresent(msg -> {
-                    msg.setRead(true);
-                    reminderMessageRepository.save(msg);
-                });
+        reminderMessageRepository.findById(messageId).ifPresent(msg -> {
+            String recipient = msg.getRecipientUsername() != null ? msg.getRecipientUsername().trim() : "";
+            boolean isDemoMatch = isDemoStudentUser(username) && isDemoStudentUser(recipient);
+            if (recipient.equalsIgnoreCase(username) || isDemoMatch) {
+                msg.setRead(true);
+                reminderMessageRepository.save(msg);
+            }
+        });
     }
 
     @GetMapping("/student/messages")

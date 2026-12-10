@@ -1,9 +1,12 @@
 package _thYearProjectManagamentSystemGroup20.Reminders;
 
+import _thYearProjectManagamentSystemGroup20.model.AppUser;
 import _thYearProjectManagamentSystemGroup20.model.Student;
+import _thYearProjectManagamentSystemGroup20.repository.AppUserRepository;
 import _thYearProjectManagamentSystemGroup20.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
@@ -20,14 +23,17 @@ public class ReminderService {
             Best regards,
             4th Year Project Coordinator""";
 
-    private static final String STUDENT_USERNAME = "student";
+    private static final String DEMO_STUDENT_USERNAME = "student";
 
     private final StudentRepository studentRepository;
+    private final AppUserRepository appUserRepository;
     private final ReminderMessageRepository reminderMessageRepository;
 
     public ReminderService(StudentRepository studentRepository,
+                           AppUserRepository appUserRepository,
                            ReminderMessageRepository reminderMessageRepository) {
         this.studentRepository = studentRepository;
+        this.appUserRepository = appUserRepository;
         this.reminderMessageRepository = reminderMessageRepository;
     }
 
@@ -44,26 +50,52 @@ public class ReminderService {
                 .stream(studentRepository.findAllById(studentIds).spliterator(), false)
                 .toList();
 
-        if (recipients.isEmpty()) {
-            return 0;
-        }
-
-        String recipientUsername = resolveUsername(recipients.get(0));
-        if (recipientUsername == null || recipientUsername.isBlank()) {
-            return 0;
-        }
-
         String finalSubject = (subject == null || subject.isBlank()) ? DEFAULT_SUBJECT : subject.trim();
         String finalBody = (messageBody == null || messageBody.isBlank()) ? DEFAULT_MESSAGE : messageBody.trim();
 
-        reminderMessageRepository.save(
-                new ReminderMessage(recipientUsername, finalSubject, finalBody, "Coordinator")
-        );
+        List<String> sentUsernames = new ArrayList<>();
+        int savedCount = 0;
 
-        return 1;
+        for (Student student : recipients) {
+            String recipientUsername = resolveUsername(student);
+            if (recipientUsername != null && !recipientUsername.isBlank()) {
+                String cleanUsername = recipientUsername.trim();
+                boolean alreadySent = sentUsernames.stream()
+                        .anyMatch(existing -> existing.equalsIgnoreCase(cleanUsername));
+                if (!alreadySent) {
+                    reminderMessageRepository.save(
+                            new ReminderMessage(cleanUsername, finalSubject, finalBody, "Coordinator")
+                    );
+                    sentUsernames.add(cleanUsername);
+                    savedCount++;
+                }
+            }
+        }
+        return savedCount;
     }
 
     private String resolveUsername(Student student) {
-        return student != null ? STUDENT_USERNAME : "";
+        if (student == null) {
+            return "";
+        }
+        if (student.getStudentNumber() != null && !student.getStudentNumber().isBlank()) {
+            String studentNumber = student.getStudentNumber().trim();
+            String matchedUsername = findUsernameByStudentNumber(studentNumber);
+            if (matchedUsername != null && !matchedUsername.isBlank()) {
+                return matchedUsername.trim();
+            }
+        }
+        return DEMO_STUDENT_USERNAME;
+    }
+
+    private String findUsernameByStudentNumber(String studentNumber) {
+        // Uses stream lookup on AppUserRepository so no new repository method is required
+        return appUserRepository.findAll().stream()
+                .filter(user -> user != null && user.getStudentNumber() != null)
+                .filter(user -> user.getStudentNumber().trim().equalsIgnoreCase(studentNumber))
+                .map(AppUser::getUsername)
+                .filter(username -> username != null && !username.isBlank())
+                .findFirst()
+                .orElse(null);
     }
 }
