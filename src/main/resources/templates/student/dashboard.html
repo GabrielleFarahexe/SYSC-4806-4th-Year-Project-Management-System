@@ -31,7 +31,9 @@
             <section class="card" th:if="${myApplication != null}">
                 <div class="card-header">
                     <h2>My Project</h2>
-                    <span class="badge warning">Pending</span>
+                    <span class="badge warning" th:if="${myApplication.pending}">Pending</span>
+                    <span class="badge success" th:if="${myApplication.accepted}">Accepted</span>
+                    <span class="badge danger" th:if="${myApplication.rejected}">Not accepted</span>
                 </div>
                 <h3 th:text="${myApplication.project.title}">Project title</h3>
                 <p class="muted" th:text="${myApplication.project.description}">Description</p>
@@ -42,6 +44,10 @@
                 </div>
                 <p class="muted"
                    th:text="'Applied on ' + ${#temporals.format(myApplication.appliedAt, 'MMM d, yyyy')}">Applied on</p>
+                <p th:if="${myApplication.rejected}">
+                    You can apply to a different project.
+                    <a th:href="@{/student/projects}">Browse projects</a>
+                </p>
             </section>
 
             <section class="card empty-state" th:unless="${myApplication != null}">

@@ -26,12 +26,14 @@
                     <tr>
                         <th scope="col">Name</th>
                         <th scope="col">Project Status</th>
+                        <th scope="col">Project</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="student : ${students}">
                         <td th:text="${student.name}">Name</td>
-                        <td th:text="${student.assigned} ? 'Assigned' : 'Unassigned'">Unassigned</td>
+                        <td th:text="${student.assigned} ? 'Assigned' : 'Unassigned'"></td>
+                        <td th:text="${student.projectTitle ?: '—'}"></td>
                     </tr>
                     </tbody>
                 </table>

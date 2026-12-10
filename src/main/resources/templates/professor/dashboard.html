@@ -15,6 +15,7 @@
             </div>
 
             <p class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}">Saved.</p>
+            <p class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error.</p>
 
             <section class="stats">
                 <div class="stat-card">
@@ -34,7 +35,48 @@
 
             <section class="card">
                 <div class="card-header">
+                    <h2>Pending Applications</h2>
+                    <a th:href="@{/professor/applications}">View all</a>
+                </div>
+
+                <p th:if="${#lists.isEmpty(pendingApplications)}" class="muted">
+                    No applications waiting for a decision.
+                </p>
+
+                <table class="table" th:unless="${#lists.isEmpty(pendingApplications)}">
+                    <thead>
+                    <tr>
+                        <th>Student</th><th>Project</th><th th:if="${admin}">Professor</th>
+                        <th>Applied</th><th>Decision</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${pendingApplications}">
+                        <td th:text="${a.studentUsername}">student</td>
+                        <td th:text="${a.project.title}">Project</td>
+                        <td th:if="${admin}" th:text="${a.project.ownerUsername}"></td>
+                        <td th:text="${#temporals.format(a.appliedAt, 'MMM d, HH:mm')}">Nov 11, 14:00</td>
+                        <td>
+                            <div class="row-actions">
+                                <form method="post" th:action="@{/professor/applications/{id}/accept(id=${a.id})}">
+                                    <input type="hidden" name="from" value="dashboard">
+                                    <button type="submit" class="button small">Accept</button>
+                                </form>
+                                <form method="post" th:action="@{/professor/applications/{id}/reject(id=${a.id})}">
+                                    <input type="hidden" name="from" value="dashboard">
+                                    <button type="submit" class="button small danger">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
                     <h2>Recent Activity</h2>
+                    <a th:href="@{/professor/projects}">Manage projects</a>
                 </div>
 
                 <p th:if="${#lists.isEmpty(recentProjects)}" class="muted">
