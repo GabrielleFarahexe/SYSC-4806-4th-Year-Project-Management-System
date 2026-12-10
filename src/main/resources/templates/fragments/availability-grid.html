@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table class="availability-grid" th:fragment="grid(allowedSlots, blockedSlots, selectedSlots, singleSelection)">
+    <thead>
+    <tr>
+        <th></th>
+        <th scope="col" th:each="day : ${days}"
+            th:text="${#strings.capitalize(#strings.toLowerCase(day.name()))}">Monday</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="hour : ${hours}">
+        <td th:text="${hour + ':00 - ' + (hour + 1) + ':00'}">9:00 - 10:00</td>
+        <td th:each="day : ${days}"
+            th:with="slot=${day.name() + '_' + hour},
+                     offered=${(allowedSlots == null or allowedSlots.contains(slot)) and (blockedSlots == null or !blockedSlots.contains(slot))}">
+            <label class="slot">
+                <input th:type="${singleSelection} ? 'radio' : 'checkbox'"
+                       th:name="${singleSelection} ? 'slot' : 'slots'"
+                       th:required="${singleSelection and offered}"
+                       th:value="${slot}"
+                       th:disabled="${!offered}"
+                       th:checked="${offered and selectedSlots != null and selectedSlots.contains(slot)}"
+                       th:attr="aria-label=${day.name() + ' ' + hour + ':00'}">
+                <span>✓</span>
+            </label>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

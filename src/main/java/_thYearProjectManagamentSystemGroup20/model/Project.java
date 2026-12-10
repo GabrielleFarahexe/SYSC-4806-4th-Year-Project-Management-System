@@ -1,6 +1,9 @@
 package _thYearProjectManagamentSystemGroup20.model;
 
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.format.TextStyle;
+import java.util.Locale;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -15,6 +18,9 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -23,11 +29,40 @@ import jakarta.validation.constraints.Size;
 
 /** A 4th year project topic offered by a professor. */
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "unique_professor_slot_per_mode",
+        columnNames = {"owner_username", "presentation_slot", "demo_project"}))
 public class Project {
+    public static final String DEMO_OWNER = "admin";
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean demoProject;
+
+    public boolean isDemoProject() {
+        return demoProject;
+    }
+
+    public void markAsDemoProject() {
+        demoProject = true;
+    }
+
 
     @Id
     @GeneratedValue
     private Long id;
+
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long version;
+
+    private String presentationSlot;
+
+    public String getPresentationSlot() {
+        return presentationSlot;
+    }
+
+    public void assignPresentationSlot(String presentationSlot) {
+        this.presentationSlot = presentationSlot;
+    }
 
     @NotBlank(message = "Title is required")
     @Size(max = 150, message = "Title must be at most 150 characters")
@@ -50,6 +85,14 @@ public class Project {
 
     @Enumerated(EnumType.STRING)
     private ProjectStatus status = ProjectStatus.ACTIVE;
+
+    public String getPresentationSlotLabel() {
+        if (presentationSlot == null) {
+            return null;
+        }
+        String[] parts = presentationSlot.split("_");
+        return DayOfWeek.valueOf(parts[0]).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + parts[1] + ":00";
+    }
 
     private LocalDateTime createdAt;
 

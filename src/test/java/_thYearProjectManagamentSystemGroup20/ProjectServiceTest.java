@@ -45,26 +45,26 @@ class ProjectServiceTest {
 
     @Test
     void searchByKeywordIgnoresCase() {
-        assertEquals(List.of(drone), service.searchProjects("DRONE", null));
+        assertEquals(List.of(drone), service.searchProjects("DRONE", null, false));
     }
 
     @Test
     void filterByProgramIncludesOpenToAllProjects() {
-        assertEquals(List.of(drone), service.searchProjects(null, "ELECTRICAL_ENGINEERING"));
+        assertEquals(List.of(drone), service.searchProjects(null, "ELECTRICAL_ENGINEERING", false));
     }
 
     @Test
     void filterByProgramIncludesMatchingRestriction() {
-        assertEquals(List.of(transit, drone), service.searchProjects(null, "SOFTWARE_ENGINEERING"));
+        assertEquals(List.of(transit, drone), service.searchProjects(null, "SOFTWARE_ENGINEERING", false));
     }
 
     @Test
     void blankSearchReturnsAllActiveProjects() {
-        assertEquals(2, service.searchProjects("", "").size());
+        assertEquals(2, service.searchProjects("", "", false).size());
     }
 
     @Test
     void programsInUseOnlyCountsRestrictedPrograms() {
-        assertEquals(Set.of(Program.SOFTWARE_ENGINEERING), service.getProgramsInUse());
+        assertEquals(Set.of(Program.SOFTWARE_ENGINEERING), service.getProgramsInUse(false));
     }
 }

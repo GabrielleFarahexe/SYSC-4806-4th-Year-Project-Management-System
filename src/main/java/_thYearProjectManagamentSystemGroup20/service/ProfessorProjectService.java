@@ -34,7 +34,8 @@ public class ProfessorProjectService {
 
     // The professor's projects in one state (one tab of the "My Projects" page), newest first
     public List<Project> getProjects(String ownerUsername, ProjectStatus status) {
-        return projectRepository.findByOwnerUsernameAndStatusOrderByCreatedAtDesc(ownerUsername, status);
+        return projectRepository.findByOwnerUsernameAndDemoProjectAndStatusOrderByCreatedAtDesc(
+                ownerUsername, Project.DEMO_OWNER.equals(ownerUsername), status);
     }
 
     // Looks up a project the professor is allowed to change. Every action below starts here.
@@ -42,7 +43,8 @@ public class ProfessorProjectService {
     // "not found" answer in all three cases, so we don't reveal other professors' projects.
     public Project getEditableProject(Long id, String ownerUsername) {
         return projectRepository.findById(id)
-                .filter(p -> ownerUsername.equals(p.getOwnerUsername()))
+                .filter(p -> ownerUsername.equals(p.getOwnerUsername())
+                        && p.isDemoProject() == Project.DEMO_OWNER.equals(ownerUsername))
                 .filter(p -> p.getStatus() != ProjectStatus.DELETED)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found."));
     }
@@ -96,8 +98,13 @@ public class ProfessorProjectService {
     // Both steps run in one transaction, so if one fails, neither is saved.
     @Transactional
     public Project delete(Long id, String ownerUsername) {
-        Project project = getEditableProject(id, ownerUsername);
+        Project project = projectRepository.findByIdForUpdate(id)
+                .filter(p -> ownerUsername.equals(p.getOwnerUsername())
+                        && p.isDemoProject() == Project.DEMO_OWNER.equals(ownerUsername))
+                .filter(p -> p.getStatus() != ProjectStatus.DELETED)
+                .orElseThrow(() -> new IllegalArgumentException("Project not found."));
         applicationService.rejectAll(project);
+        project.assignPresentationSlot(null);
         project.setStatus(ProjectStatus.DELETED);
         return projectRepository.save(project);
     }

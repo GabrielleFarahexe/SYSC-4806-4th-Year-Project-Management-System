@@ -636,7 +636,43 @@ h3 { font-size: 1rem; }
     font-size: 0.9rem;
 }
 
+.presentation-table {
+    overflow-x: auto;
+}
+
+#slot-picker {
+    width: min(42rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: inherit;
+}
+
+#slot-picker::backdrop {
+    background: rgb(15 23 42 / 55%);
+}
+
+.slot-picker-grid {
+    overflow-x: auto;
+}
+
+.slot-picker-grid .availability-grid {
+    min-width: 27rem;
+}
+
 /* ---------- Availability grid ---------- */
+
+.availability-fields {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.availability-fields:disabled {
+    opacity: 0.65;
+}
 
 .availability-grid {
     width: 100%;
@@ -689,6 +725,12 @@ h3 { font-size: 1rem; }
     background: var(--primary);
     border-color: var(--primary);
     color: #fff;
+}
+
+.slot input:disabled + span {
+    background: #e2e8f0;
+    border-color: var(--border);
+    cursor: not-allowed;
 }
 
 .slot input:focus-visible + span {

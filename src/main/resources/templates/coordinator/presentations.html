@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Schedule Presentations')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('coordinator', 'presentations')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Coordinator')}"></header>
+        <main class="content">
+            <div class="page-header"><h1>Schedule Presentations</h1></div>
+            <p class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></p>
+            <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
+            <p class="card" th:if="${options.isEmpty()}">No projects have accepted students yet.</p>
+
+            <section class="card presentation-table" th:unless="${options.isEmpty()}">
+                <table class="table" aria-label="Project presentations">
+                    <thead>
+                    <tr>
+                        <th scope="col">Project ID</th>
+                        <th scope="col">Project name</th>
+                        <th scope="col">Assigned students</th>
+                        <th scope="col">Professor</th>
+                        <th scope="col">Scheduling</th>
+                        <th scope="col">Scheduled</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="option : ${options}">
+                        <td th:text="${option.project.id}"></td>
+                        <td th:text="${option.project.title}"></td>
+                        <td th:text="${#strings.listJoin(option.students, ', ')}"></td>
+                        <td th:text="${option.project.ownerUsername}"></td>
+                        <td>
+                            <a class="button small" th:unless="${option.commonSlots.isEmpty()}"
+                               th:id="'select-slot-' + ${option.project.id}" aria-haspopup="dialog"
+                               th:href="@{/coordinator/presentations(projectId=${option.project.id})}">
+                                Select slot
+                            </a>
+                            <span class="muted" th:if="${option.commonSlots.isEmpty()}" th:text="${option.status}"></span>
+                        </td>
+                        <td th:text="${option.project.presentationSlotLabel ?: '—'}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <dialog id="slot-picker" aria-labelledby="slot-picker-title" th:if="${selection != null}"
+                    th:attr="data-trigger='select-slot-' + ${selection.project.id}">
+                <form th:action="@{/coordinator/presentations/{id}(id=${selection.project.id})}" method="post">
+                    <h2 id="slot-picker-title" th:text="${selection.project.title}"></h2>
+                    <fieldset class="availability-fields">
+                        <legend class="muted">Select a shared slot for this presentation.</legend>
+                        <div class="slot-picker-grid">
+                            <table th:replace="~{fragments/availability-grid :: grid(
+                                ${selection.commonSlots}, ${null}, ${null}, ${true})}"></table>
+                        </div>
+                    </fieldset>
+                    <div class="form-actions">
+                        <button type="button" class="button secondary" id="cancel-slot-picker">Cancel</button>
+                        <button type="submit" class="button">Schedule Presentation</button>
+                    </div>
+                </form>
+            </dialog>
+            <script th:if="${selection != null}">
+                const slotPicker = document.getElementById('slot-picker');
+                document.getElementById('cancel-slot-picker').addEventListener('click', () => slotPicker.close());
+                slotPicker.addEventListener('close', () => {
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete('projectId');
+                    history.replaceState(history.state, '', url);
+                    document.getElementById(slotPicker.dataset.trigger)?.focus();
+                });
+                slotPicker.showModal();
+            </script>
+        </main>
+    </div>
+</div>
+</body>
+</html>

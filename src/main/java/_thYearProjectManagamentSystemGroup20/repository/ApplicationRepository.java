@@ -24,6 +24,13 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findByProject(Project project);
 
+    List<Application> findByProjectAndStatusOrderByStudentUsername(Project project, ApplicationStatus status);
+
+    List<Application> findByStatusAndProjectDemoProjectAndProjectStatusNot(
+            ApplicationStatus status, boolean demoProject, ProjectStatus excludedStatus);
+
+    List<Application> findByProjectDemoProjectTrueAndProjectStatusNotOrderByAppliedAtDesc(ProjectStatus projectStatus);
+
     // Applications to one professor's projects, newest first, leaving out projects with the given status
     List<Application> findByProjectOwnerUsernameAndProjectStatusNotOrderByAppliedAtDesc(
             String ownerUsername, ProjectStatus projectStatus);

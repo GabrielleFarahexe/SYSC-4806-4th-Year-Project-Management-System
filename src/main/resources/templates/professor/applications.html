@@ -1,14 +1,4 @@
 <!DOCTYPE html>
-<!--
-  Applications page for professors.
-
-  Lists every student who has applied to one of this professor's projects,
-  newest first. Applications to deleted projects aren't shown, since those
-  students have already been released.
-
-  While an application is pending, the professor can accept or reject it.
-  Once decided, the buttons go away and only the result is shown.
--->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Applications')}"></head>
 <body>
@@ -28,11 +18,15 @@
             <p class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error.</p>
 
             <section class="card">
-                <p class="muted" th:if="${#lists.isEmpty(applications)}">No students have applied to your projects yet.</p>
+                <p class="muted" th:if="${#lists.isEmpty(applications)}"
+                   th:text="${admin} ? 'No student applications yet.' : 'No students have applied to your projects yet.'"></p>
 
                 <table class="table" th:unless="${#lists.isEmpty(applications)}">
                     <thead>
-                    <tr><th>Student</th><th>Project</th><th>Applied</th><th>Status</th><th>Decision</th></tr>
+                    <tr>
+                        <th>Student</th><th>Project</th><th th:if="${admin}">Professor</th>
+                        <th>Applied</th><th>Status</th><th>Decision</th>
+                    </tr>
                     </thead>
                     <tbody>
                     <tr th:each="a : ${applications}">
@@ -42,6 +36,7 @@
                             <!-- Students can no longer see an archived project, but its applications still need a decision -->
                             <span class="badge warning" th:if="${a.project.status.name() == 'ARCHIVED'}">Archived</span>
                         </td>
+                        <td th:if="${admin}" th:text="${a.project.ownerUsername}"></td>
                         <td th:text="${#temporals.format(a.appliedAt, 'MMM d, yyyy')}">Nov 11, 2026</td>
                         <td>
                             <!-- Only one of these is ever true -->
@@ -50,8 +45,6 @@
                             <span class="badge danger" th:if="${a.rejected}">Rejected</span>
                         </td>
                         <td>
-                            <!-- Each decision is its own small POST form. The server double-checks
-                                 that the application is still pending and belongs to this professor. -->
                             <div class="row-actions" th:if="${a.pending}">
                                 <form method="post" th:action="@{/professor/applications/{id}/accept(id=${a.id})}">
                                     <button type="submit" class="button small">Accept</button>

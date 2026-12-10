@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -291,6 +292,46 @@ class ProfessorControllerTest {
                 .andExpect(content().string(containsString("alice")))
                 .andExpect(content().string(not(containsString("bob"))))
                 .andExpect(content().string(containsString("Accept")));
+    }
+
+    @Test
+    void adminCanApprovePendingApplicationsFromTheProfessorDashboard() throws Exception {
+        Project otherProject = save("Drone Swarm", 3, "prof");
+        Project adminProject = save("Admin Project", 3, "admin");
+        adminProject.markAsDemoProject();
+        var otherApplication = applicationRepository.save(
+                new _thYearProjectManagamentSystemGroup20.model.Application("alice", otherProject));
+        var adminApplication = applicationRepository.save(
+                new _thYearProjectManagamentSystemGroup20.model.Application("bob", adminProject));
+        var admin = user("admin").roles("ADMIN", "STUDENT", "PROFESSOR", "COORDINATOR");
+
+        mockMvc.perform(get("/professor/applications").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("alice"))))
+                .andExpect(content().string(containsString("bob")))
+                .andExpect(content().string(containsString("/applications/" + adminApplication.getId() + "/accept")))
+                .andExpect(content().string(not(containsString("/applications/" + otherApplication.getId() + "/accept"))));
+
+        mockMvc.perform(get("/professor").with(admin))
+                .andExpect(model().attribute("pendingApplications",
+                        org.hamcrest.Matchers.contains(adminApplication)))
+                .andExpect(content().string(not(containsString("/applications/" + otherApplication.getId() + "/accept"))));
+
+        mockMvc.perform(post("/professor/applications/{id}/accept", otherApplication.getId())
+                        .with(admin).with(csrf()).param("from", "dashboard"))
+                .andExpect(flash().attribute("errorMessage", "Application not found."));
+        mockMvc.perform(post("/professor/applications/{id}/accept", adminApplication.getId())
+                        .with(admin).with(csrf()).param("from", "dashboard"))
+                .andExpect(redirectedUrl("/professor"))
+                .andExpect(flash().attribute("successMessage", "bob was accepted to Admin Project."));
+        assertThat(applicationRepository.findById(adminApplication.getId()).orElseThrow().isAccepted()).isTrue();
+        mockMvc.perform(get("/professor").with(admin))
+                .andExpect(model().attribute("pendingApplications", org.hamcrest.Matchers.empty()));
+
+        mockMvc.perform(get("/professor/applications"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("alice")))
+                .andExpect(content().string(not(containsString("bob"))));
     }
 
     @Test

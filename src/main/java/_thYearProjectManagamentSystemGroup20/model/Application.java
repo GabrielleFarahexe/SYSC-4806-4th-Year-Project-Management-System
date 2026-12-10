@@ -40,6 +40,10 @@ public class Application {
     public Long getId() { return id; }
     public String getStudentUsername() { return studentUsername; }
     public Project getProject() { return project; }
+    public void moveToDemoProject(Project demoProject) {
+        this.project = demoProject;
+    }
+
     public LocalDateTime getAppliedAt() { return appliedAt; }
 
     public ApplicationStatus getStatus() {

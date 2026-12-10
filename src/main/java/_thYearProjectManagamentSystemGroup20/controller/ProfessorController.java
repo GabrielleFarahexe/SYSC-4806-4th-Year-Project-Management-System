@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -27,7 +28,7 @@ import jakarta.validation.Valid;
 /**
  * Professor portal: dashboard, add / edit / archive / delete projects, and
  * accept or reject student applications. A professor only sees and changes
- * the projects they created.
+ * the projects they created. The admin account works with demo projects.
  */
 @Controller
 @RequestMapping("/professor")
@@ -59,17 +60,18 @@ public class ProfessorController {
     @GetMapping
     public String dashboard(Model model, Authentication authentication) {
         String me = authentication.getName();
-        List<Application> applications = applicationService.getApplicationsForProfessor(me);
+        boolean admin = isAdmin(authentication);
+        List<Application> applications = applicationsFor(authentication, admin);
+        model.addAttribute("admin", admin);
 
-        model.addAttribute("totalProjects", projectRepository.countByOwnerUsernameAndStatusNot(me, ProjectStatus.DELETED));
-        model.addAttribute("activeProjects", projectRepository.countByOwnerUsernameAndStatus(me, ProjectStatus.ACTIVE));
+        model.addAttribute("totalProjects", projectRepository.countByOwnerUsernameAndDemoProjectAndStatusNot(me, admin, ProjectStatus.DELETED));
+        model.addAttribute("activeProjects", projectRepository.countByOwnerUsernameAndDemoProjectAndStatus(me, admin, ProjectStatus.ACTIVE));
         model.addAttribute("totalApplications", (long) applications.size());
         model.addAttribute("pendingApplications", applications.stream().filter(Application::isPending).toList());
-        // TODO: replace with the real count once the Presentation entity exists
-        // (owned by other team members).
-        model.addAttribute("upcomingPresentations", 0L);
+        model.addAttribute("upcomingPresentations",
+                projectRepository.countByOwnerUsernameAndDemoProjectAndPresentationSlotIsNotNull(me, admin));
         model.addAttribute("recentProjects",
-                projectRepository.findTop5ByOwnerUsernameAndStatusNotOrderByCreatedAtDesc(me, ProjectStatus.DELETED));
+                projectRepository.findTop5ByOwnerUsernameAndDemoProjectAndStatusNotOrderByCreatedAtDesc(me, admin, ProjectStatus.DELETED));
         return "professor/dashboard";
     }
 
@@ -94,6 +96,9 @@ public class ProfessorController {
         project.setStatus(ProjectStatus.ACTIVE);
         project.setCreatedAt(null);
         project.setOwnerUsername(authentication.getName());
+        if (isAdmin(authentication)) {
+            project.markAsDemoProject();
+        }
 
         Project saved = projectRepository.save(project);
         redirectAttributes.addFlashAttribute("successMessage",
@@ -190,7 +195,9 @@ public class ProfessorController {
 
     @GetMapping("/applications")
     public String applications(Model model, Authentication authentication) {
-        model.addAttribute("applications", applicationService.getApplicationsForProfessor(authentication.getName()));
+        boolean admin = isAdmin(authentication);
+        model.addAttribute("admin", admin);
+        model.addAttribute("applications", applicationsFor(authentication, admin));
         return "professor/applications";
     }
 
@@ -200,7 +207,7 @@ public class ProfessorController {
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
         try {
-            Application application = applicationService.accept(id, authentication.getName());
+            Application application = applicationService.accept(id, authentication.getName(), isAdmin(authentication));
             redirectAttributes.addFlashAttribute("successMessage",
                     application.getStudentUsername() + " was accepted to " + application.getProject().getTitle() + ".");
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -215,13 +222,22 @@ public class ProfessorController {
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
         try {
-            Application application = applicationService.reject(id, authentication.getName());
+            Application application = applicationService.reject(id, authentication.getName(), isAdmin(authentication));
             redirectAttributes.addFlashAttribute("successMessage",
                     application.getStudentUsername() + " was rejected from " + application.getProject().getTitle() + ".");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
         return applicationsRedirect(from);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return AuthorityUtils.authorityListToSet(authentication.getAuthorities()).contains("ROLE_ADMIN");
+    }
+
+    private List<Application> applicationsFor(Authentication authentication, boolean admin) {
+        return admin ? applicationService.getApplicationsForAdmin()
+                : applicationService.getApplicationsForProfessor(authentication.getName());
     }
 
     // Only two fixed targets, so the parameter can't redirect anywhere else
