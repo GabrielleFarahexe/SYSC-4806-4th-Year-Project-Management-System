@@ -51,6 +51,8 @@ class CoordinatorViewControllerTest {
     @BeforeEach
     void clearStudents() {
         studentRepository.deleteAll();
+        // The roster also lists student logins; drop the demo one so counts only reflect each test's data
+        users.findByUsername("student").ifPresent(users::delete);
     }
 
     @Test
@@ -142,7 +144,7 @@ class CoordinatorViewControllerTest {
 
         mockMvc.perform(get("/coordinator/students/unassigned"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("All students currently have a project assigned.")))
+                .andExpect(content().string(containsString("No unassigned students found.")))
                 .andExpect(content().string(not(containsString("Jane Doe"))));
     }
 

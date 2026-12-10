@@ -68,6 +68,8 @@ class StudentAssignmentWorkflowTest {
         applicationRepository.deleteAll();
         projectRepository.deleteAll();
         studentRepository.deleteAll();
+        // The coordinator roster also lists student logins; drop the demo one so it doesn't skew counts
+        appUserRepository.findByUsername("student").ifPresent(appUserRepository::delete);
 
         // A student login linked to a coordinator-side student record by student number
         studentRepository.save(new Student("109999001", STUDENT_NAME, "wendy@cmail.carleton.ca",
