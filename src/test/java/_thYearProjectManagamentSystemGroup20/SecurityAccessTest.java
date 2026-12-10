@@ -165,7 +165,8 @@ class SecurityAccessTest {
                         .with(user("admin")
                                 .roles("ADMIN", "STUDENT", "PROFESSOR", "COORDINATOR")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(matchesPattern("(?s).*Welcome,\\s*(?:<span>)?admin(?:</span>)?.*")));
+                .andExpect(content().string(containsString("Welcome, admin")))
+                .andExpect(content().string(containsString("Dashboard roles")));
     }
 
 }

@@ -28,7 +28,23 @@
                 </div>
             </section>
 
-            <section class="card empty-state">
+            <section class="card" th:if="${myApplication != null}">
+                <div class="card-header">
+                    <h2>My Project</h2>
+                    <span class="badge warning">Pending</span>
+                </div>
+                <h3 th:text="${myApplication.project.title}">Project title</h3>
+                <p class="muted" th:text="${myApplication.project.description}">Description</p>
+                <div class="tags">
+                    <span class="tag" th:if="${myApplication.project.openToAllPrograms}">All programs</span>
+                    <span class="tag" th:each="prog : ${myApplication.project.programRestrictions}"
+                          th:text="${prog.displayName}">Program</span>
+                </div>
+                <p class="muted"
+                   th:text="'Applied on ' + ${#temporals.format(myApplication.appliedAt, 'MMM d, yyyy')}">Applied on</p>
+            </section>
+
+            <section class="card empty-state" th:unless="${myApplication != null}">
                 <h2>No Project Yet</h2>
                 <p class="muted">You have not been assigned to a project.<br>Browse available projects and apply!</p>
                 <a class="button" th:href="@{/student/projects}">Browse Projects</a>
