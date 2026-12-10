@@ -316,24 +316,22 @@
                             <tr>
                                 <th>Student Name</th>
                                 <th>Program</th>
-                                <th>Year</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:each="student : ${unassignedStudents}">
                                 <td th:text="${student.name}">Student Name</td>
-                                <td th:text="${student.program ?: 'Software Eng.'}">Software Eng.</td>
-                                <td>4</td>
+                                <td th:text="${student.program ?: '—'}"></td>
                                 <td>
-                                    <form th:action="@{/coordinator/students/{id}/remind(id=${student.id})}"
+                                    <form th:if="${student.id != null}" th:action="@{/coordinator/students/{id}/remind(id=${student.id})}"
                                         method="post" style="margin:0;">
                                         <button type="submit" class="btn-reminder">Send Reminder</button>
                                     </form>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(unassignedStudents)}">
-                                <td colspan="4" class="empty-state">All students currently have a project assigned.</td>
+                                <td colspan="3" class="empty-state">No unassigned students found.</td>
                             </tr>
                         </tbody>
                     </table>

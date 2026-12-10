@@ -1,5 +1,6 @@
 package _thYearProjectManagamentSystemGroup20.Availability;
 import jakarta.persistence.*;
+import _thYearProjectManagamentSystemGroup20.model.Project;
 import java.time.DayOfWeek;
 
 @Entity
@@ -11,6 +12,17 @@ public class Availability {
 
     @Column(name = "username",nullable = false)
     private String username;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Project project;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean professor;
+
+    void assignProject(Project project, boolean professor) {
+        this.project = project;
+        this.professor = professor;
+    }
 
     @Enumerated(EnumType.STRING)
     @Column(name = "day_of_week",nullable = false)

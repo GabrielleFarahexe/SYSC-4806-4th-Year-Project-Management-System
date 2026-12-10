@@ -1,5 +1,6 @@
 package _thYearProjectManagamentSystemGroup20.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -20,6 +21,7 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .authorizeHttpRequests(auth -> auth
+                                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                                                 .requestMatchers("/", "/login", "/about", "/css/**").permitAll()
                                                 .requestMatchers("/student/**").hasRole("STUDENT")
                                                 .requestMatchers("/professor/**").hasRole("PROFESSOR")

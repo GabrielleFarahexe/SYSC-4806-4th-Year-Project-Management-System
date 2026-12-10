@@ -49,8 +49,8 @@ class StudentProjectControllerWebMvcTest {
         Project b = project("B", 3);
         Project c = project("C", 4);
         Project d = project("D", 5);
-        when(projectService.getActiveProjects()).thenReturn(List.of(a, b, c, d));
-        when(projectService.getProgramsInUse())
+        when(projectService.getActiveProjects(false)).thenReturn(List.of(a, b, c, d));
+        when(projectService.getProgramsInUse(false))
                 .thenReturn(Set.of(Program.SOFTWARE_ENGINEERING, Program.ELECTRICAL_ENGINEERING));
 
         mockMvc.perform(get("/student/dashboard"))
@@ -64,8 +64,8 @@ class StudentProjectControllerWebMvcTest {
 
     @Test
     void dashboardHandlesNoProjects() throws Exception {
-        when(projectService.getActiveProjects()).thenReturn(List.of());
-        when(projectService.getProgramsInUse()).thenReturn(Set.of());
+        when(projectService.getActiveProjects(false)).thenReturn(List.of());
+        when(projectService.getProgramsInUse(false)).thenReturn(Set.of());
 
         mockMvc.perform(get("/student/dashboard"))
                 .andExpect(status().isOk())
@@ -77,7 +77,7 @@ class StudentProjectControllerWebMvcTest {
     @Test
     void projectsPassesSearchParamsToService() throws Exception {
         Project match = project("Drone", 3);
-        when(projectService.searchProjects("drone", "SOFTWARE_ENGINEERING")).thenReturn(List.of(match));
+        when(projectService.searchProjects("drone", "SOFTWARE_ENGINEERING", false)).thenReturn(List.of(match));
 
         mockMvc.perform(get("/student/projects")
                         .param("keyword", "drone")
@@ -89,18 +89,18 @@ class StudentProjectControllerWebMvcTest {
                 .andExpect(model().attribute("keyword", "drone"))
                 .andExpect(model().attribute("selectedProgram", "SOFTWARE_ENGINEERING"));
 
-        verify(projectService).searchProjects("drone", "SOFTWARE_ENGINEERING");
+        verify(projectService).searchProjects("drone", "SOFTWARE_ENGINEERING", false);
     }
 
     @Test
     void projectsWithoutParamsSearchesWithNulls() throws Exception {
-        when(projectService.searchProjects(null, null)).thenReturn(List.of());
+        when(projectService.searchProjects(null, null, false)).thenReturn(List.of());
 
         mockMvc.perform(get("/student/projects"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("projects", List.of()));
 
-        verify(projectService).searchProjects(null, null);
+        verify(projectService).searchProjects(null, null, false);
     }
 
     @Test
