@@ -144,7 +144,7 @@ class SecurityAccessTest {
         mockMvc.perform(get("/student/availability").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("aria-label=\"Switch dashboard\"")))
-                .andExpect(content().string(containsString("href=\"/coordinator/dashboard\">Coordinator Dashboard")))
+                .andExpect(content().string(containsString("href=\"/coordinator/dashboard\">Coordinator</a>")))
                 .andExpect(content().string(containsString("href=\"/professor\">Professor")))
                 .andExpect(content().string(matchesPattern(
                         "(?s).*href=\"/student/dashboard\"\\s+aria-current=\"true\">Student.*")));
