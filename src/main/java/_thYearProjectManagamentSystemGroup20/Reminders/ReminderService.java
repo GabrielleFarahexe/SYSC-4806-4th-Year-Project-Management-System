@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.StreamSupport;
 
 @Service
@@ -89,10 +90,20 @@ public class ReminderService {
     }
 
     private String findUsernameByStudentNumber(String studentNumber) {
-        // Uses stream lookup on AppUserRepository so no new repository method is required
-        return appUserRepository.findAll().stream()
-                .filter(user -> user != null && user.getStudentNumber() != null)
-                .filter(user -> user.getStudentNumber().trim().equalsIgnoreCase(studentNumber))
+        if (appUserRepository == null || studentNumber == null || studentNumber.isBlank()) {
+            return null;
+        }
+        String target = studentNumber.trim();
+        return StreamSupport.stream(appUserRepository.findAll().spliterator(), false)
+                .filter(Objects::nonNull)
+                .filter(user -> {
+                    Object rawNumber = user.getStudentNumber();
+                    if (rawNumber == null) {
+                        return false;
+                    }
+                    String candidate = String.valueOf(rawNumber).trim();
+                    return !candidate.isEmpty() && candidate.equalsIgnoreCase(target);
+                })
                 .map(AppUser::getUsername)
                 .filter(username -> username != null && !username.isBlank())
                 .findFirst()

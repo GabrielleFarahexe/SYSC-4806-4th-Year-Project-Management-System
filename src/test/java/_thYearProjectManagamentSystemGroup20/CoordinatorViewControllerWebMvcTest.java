@@ -1,5 +1,6 @@
 package _thYearProjectManagamentSystemGroup20;
 
+import _thYearProjectManagamentSystemGroup20.Reminders.ReminderService;
 import _thYearProjectManagamentSystemGroup20.config.SecurityConfig;
 import _thYearProjectManagamentSystemGroup20.controller.CoordinatorViewController;
 import _thYearProjectManagamentSystemGroup20.model.ProjectStatus;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Unit tests for CoordinatorViewController: only the web layer is loaded, and
- * the repositories are Mockito mocks.
+ * dependencies are Mockito mocks.
  */
 @WebMvcTest(CoordinatorViewController.class)
 @Import(SecurityConfig.class)
@@ -43,6 +44,9 @@ class CoordinatorViewControllerWebMvcTest {
 
     @MockitoBean
     private CoordinatorStudentService roster;
+
+    @MockitoBean
+    private ReminderService reminderService;
 
     @Test
     void dashboardShowsStudentAndAvailableProjectCounts() throws Exception {
