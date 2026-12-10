@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -19,7 +20,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = Application.class)
@@ -169,4 +172,55 @@ class SecurityAccessTest {
                 .andExpect(content().string(containsString("Dashboard roles")));
     }
 
+    // ----- Coordinator student pages -----
+
+    private static final String[] COORDINATOR_STUDENT_PAGES = {
+            "/coordinator/students", "/coordinator/students/unassigned"};
+
+    @Test
+    void studentsAndProfessorsCannotOpenCoordinatorStudentPages() throws Exception {
+        for (String page : COORDINATOR_STUDENT_PAGES) {
+            mockMvc.perform(get(page).with(user("student").roles("STUDENT")))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(get(page).with(user("professor").roles("PROFESSOR")))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void studentsAndProfessorsCannotSendReminders() throws Exception {
+        mockMvc.perform(post("/coordinator/students/1/remind")
+                        .with(user("student").roles("STUDENT")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/coordinator/students/1/remind")
+                        .with(user("professor").roles("PROFESSOR")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousUserIsSentToLoginFromCoordinatorStudentPages() throws Exception {
+        for (String page : COORDINATOR_STUDENT_PAGES) {
+            mockMvc.perform(get(page).accept(MediaType.TEXT_HTML))
+                    .andExpect(status().isFound())
+                    .andExpect(redirectedUrl("/login"));
+        }
+    }
+
+    @Test
+    void reminderWithoutCsrfTokenIsRejected() throws Exception {
+        mockMvc.perform(post("/coordinator/students/1/remind")
+                        .with(user("coordinator").roles("COORDINATOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void coordinatorAndAdminCanOpenCoordinatorStudentPages() throws Exception {
+        for (String page : COORDINATOR_STUDENT_PAGES) {
+            mockMvc.perform(get(page).with(user("coordinator").roles("COORDINATOR")))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get(page).with(user("admin")
+                            .roles("ADMIN", "STUDENT", "PROFESSOR", "COORDINATOR")))
+                    .andExpect(status().isOk());
+        }
+    }
 }
