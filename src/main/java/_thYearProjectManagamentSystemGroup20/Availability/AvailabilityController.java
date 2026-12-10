@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Controller
@@ -50,7 +51,12 @@ public class AvailabilityController {
         model.addAttribute("enabled", enabled);
         model.addAttribute("days", AvailabilityService.DAYS);
         model.addAttribute("hours", AvailabilityService.HOURS);
-        model.addAttribute("reservedSlots", project == null ? List.of() : presentations.reservedSlots(project));
+        List<String> reservedSlots = project == null ? List.of() : presentations.reservedSlots(project);
+        if (professor && project != null && project.getPresentationSlot() != null) {
+            reservedSlots = new ArrayList<>(reservedSlots);
+            reservedSlots.add(project.getPresentationSlot());
+        }
+        model.addAttribute("reservedSlots", reservedSlots);
         model.addAttribute("selectedSlots", project == null ? List.of()
                 : availability.getAvailability(professor ? project.getOwnerUsername() : username, project, professor));
         model.addAttribute("offeredSlots", offeredSlots);

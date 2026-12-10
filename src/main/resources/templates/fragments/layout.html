@@ -114,7 +114,7 @@
             <summary aria-label="Switch dashboard" th:insert="~{fragments/layout :: userIdentity(${roleLabel})}"></summary>
             <nav aria-label="Dashboard roles">
                 <a th:href="@{/coordinator/dashboard}"
-                   th:aria-current="${roleLabel == 'Coordinator'} ? 'true' : null">Coordinator Dashboard</a>
+                   th:aria-current="${roleLabel == 'Coordinator'} ? 'true' : null">Coordinator</a>
                 <a th:href="@{/professor}"
                    th:aria-current="${roleLabel == 'Professor'} ? 'true' : null">Professor</a>
                 <a th:href="@{/student/dashboard}"

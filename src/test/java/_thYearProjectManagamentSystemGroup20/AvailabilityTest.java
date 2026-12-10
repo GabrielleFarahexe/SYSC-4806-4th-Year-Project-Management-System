@@ -159,6 +159,9 @@ class AvailabilityTest {
 				.andExpect(flash().attributeExists("error"));
 		mockMvc.perform(get("/student/availability").with(student))
 				.andExpect(content().string(containsString("Presentation scheduled for Monday")));
+		mockMvc.perform(get("/professor/availability").with(professor).param("projectId", id))
+				.andExpect(content().string(containsString("aria-label=\"MONDAY 9:00 (booked)\"")))
+				.andExpect(content().string(containsString("class=\"slot-booked\">Booked</span>")));
 		mockMvc.perform(post("/student/availability").with(student).with(csrf()).param("projectId", id))
 				.andExpect(status().isForbidden());
 	}
@@ -199,7 +202,8 @@ class AvailabilityTest {
 						.param("slot", "MONDAY_9"))
 				.andExpect(flash().attributeExists("success"));
 		mockMvc.perform(get("/professor/availability").with(professor).param("projectId", secondId))
-				.andExpect(content().string(matchesPattern("(?s).*<input(?=[^>]*value=\"MONDAY_9\")(?=[^>]*disabled=\"disabled\")[^>]*>.*")));
+				.andExpect(content().string(matchesPattern("(?s).*<input(?=[^>]*value=\"MONDAY_9\")(?=[^>]*disabled=\"disabled\")[^>]*>.*")))
+				.andExpect(content().string(containsString("class=\"slot-booked\">Booked</span>")));
 		mockMvc.perform(post("/professor/availability").with(professor).with(csrf())
 						.param("projectId", secondId).param("slots", "MONDAY_9"))
 				.andExpect(status().isBadRequest());

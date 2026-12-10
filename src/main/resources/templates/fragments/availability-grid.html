@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<table class="availability-grid" th:fragment="grid(allowedSlots, blockedSlots, selectedSlots, singleSelection)">
+<table class="availability-grid" th:fragment="grid(allowedSlots, blockedSlots, selectedSlots, singleSelection, showBookings)">
     <thead>
     <tr>
         <th></th>
@@ -14,7 +14,9 @@
         <td th:text="${hour + ':00 - ' + (hour + 1) + ':00'}">9:00 - 10:00</td>
         <td th:each="day : ${days}"
             th:with="slot=${day.name() + '_' + hour},
-                     offered=${(allowedSlots == null or allowedSlots.contains(slot)) and (blockedSlots == null or !blockedSlots.contains(slot))}">
+                     blocked=${blockedSlots != null and blockedSlots.contains(slot)},
+                     booked=${showBookings and blocked},
+                     offered=${!blocked and (allowedSlots == null or allowedSlots.contains(slot))}">
             <label class="slot">
                 <input th:type="${singleSelection} ? 'radio' : 'checkbox'"
                        th:name="${singleSelection} ? 'slot' : 'slots'"
@@ -22,8 +24,8 @@
                        th:value="${slot}"
                        th:disabled="${!offered}"
                        th:checked="${offered and selectedSlots != null and selectedSlots.contains(slot)}"
-                       th:attr="aria-label=${day.name() + ' ' + hour + ':00'}">
-                <span>✓</span>
+                       th:attr="aria-label=${day.name() + ' ' + hour + ':00' + (booked ? ' (booked)' : '')}">
+                <span th:classappend="${booked} ? 'slot-booked'" th:text="${booked} ? 'Booked' : '✓'"></span>
             </label>
         </td>
     </tr>

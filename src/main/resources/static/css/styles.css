@@ -733,6 +733,12 @@ h3 { font-size: 1rem; }
     cursor: not-allowed;
 }
 
+.slot input:disabled + .slot-booked {
+    color: var(--navy);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
 .slot input:focus-visible + span {
     outline: 3px solid #9cc3f5;
 }

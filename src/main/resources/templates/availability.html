@@ -43,7 +43,7 @@
                         'Select all times you are available.'"></legend>
 
                     <table th:replace="~{fragments/availability-grid :: grid(
-                        ${role == 'professor' ? null : offeredSlots}, ${reservedSlots}, ${selectedSlots}, ${false})}"></table>
+                        ${role == 'professor' ? null : offeredSlots}, ${reservedSlots}, ${selectedSlots}, ${false}, ${role == 'professor'})}"></table>
 
                     <div class="form-actions">
                         <button type="submit" class="button">Save Availability</button>
