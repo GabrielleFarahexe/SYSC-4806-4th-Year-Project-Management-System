@@ -7,9 +7,9 @@ import java.util.Optional;
 
 public interface ReminderMessageRepository extends JpaRepository<ReminderMessage, Long> {
 
-    List<ReminderMessage> findByRecipientEmailIgnoreCaseOrderBySentAtDesc(String recipientEmail);
+    List<ReminderMessage> findByRecipientUsernameIgnoreCaseOrderBySentAtDesc(String recipientUsername);
 
-    Optional<ReminderMessage> findByIdAndRecipientEmailIgnoreCase(Long id, String recipientEmail);
+    Optional<ReminderMessage> findByIdAndRecipientUsernameIgnoreCase(Long id, String recipientUsername);
 
-    long countByRecipientEmailIgnoreCaseAndReadFalse(String recipientEmail);
+    long countByRecipientUsernameIgnoreCaseAndReadFalse(String recipientUsername);
 }

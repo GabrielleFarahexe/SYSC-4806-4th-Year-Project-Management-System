@@ -11,8 +11,8 @@ public class ReminderMessage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String recipientEmail;
+    @Column(name = "recipient_username", nullable = false)
+    private String recipientUsername;
 
     @Column(nullable = false, length = 160)
     private String subject;
@@ -32,8 +32,8 @@ public class ReminderMessage {
     public ReminderMessage() {
     }
 
-    public ReminderMessage(String recipientEmail, String subject, String message, String sentBy) {
-        this.recipientEmail = recipientEmail;
+    public ReminderMessage(String recipientUsername, String subject, String message, String sentBy) {
+        this.recipientUsername = recipientUsername;
         this.subject = subject;
         this.message = message;
         this.sentBy = sentBy;
@@ -51,17 +51,55 @@ public class ReminderMessage {
         }
     }
 
-    public Long getId() { return id; }
-    public String getRecipientEmail() { return recipientEmail; }
-    public void setRecipientEmail(String recipientEmail) { this.recipientEmail = recipientEmail; }
-    public String getSubject() { return subject; }
-    public void setSubject(String subject) { this.subject = subject; }
-    public String getMessage() { return message; }
-    public void setMessage(String message) { this.message = message; }
-    public String getSentBy() { return sentBy; }
-    public void setSentBy(String sentBy) { this.sentBy = sentBy; }
-    public LocalDateTime getSentAt() { return sentAt; }
-    public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
-    public boolean isRead() { return read; }
-    public void setRead(boolean read) { this.read = read; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getRecipientUsername() {
+        return recipientUsername;
+    }
+
+    public void setRecipientUsername(String recipientUsername) {
+        this.recipientUsername = recipientUsername;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public void setSubject(String subject) {
+        this.subject = subject;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public String getSentBy() {
+        return sentBy;
+    }
+
+    public void setSentBy(String sentBy) {
+        this.sentBy = sentBy;
+    }
+
+    public LocalDateTime getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(LocalDateTime sentAt) {
+        this.sentAt = sentAt;
+    }
+
+    public boolean isRead() {
+        return read;
+    }
+
+    public void setRead(boolean read) {
+        this.read = read;
+    }
 }

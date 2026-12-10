@@ -20,15 +20,14 @@ public class ReminderService {
             Best regards,
             4th Year Project Coordinator""";
 
+    private static final String STUDENT_USERNAME = "student";
+
     private final StudentRepository studentRepository;
-    private final MessageRepository messageRepository;
     private final ReminderMessageRepository reminderMessageRepository;
 
     public ReminderService(StudentRepository studentRepository,
-                           MessageRepository messageRepository,
                            ReminderMessageRepository reminderMessageRepository) {
         this.studentRepository = studentRepository;
-        this.messageRepository = messageRepository;
         this.reminderMessageRepository = reminderMessageRepository;
     }
 
@@ -45,25 +44,26 @@ public class ReminderService {
                 .stream(studentRepository.findAllById(studentIds).spliterator(), false)
                 .toList();
 
+        if (recipients.isEmpty()) {
+            return 0;
+        }
+
+        String recipientUsername = resolveUsername(recipients.get(0));
+        if (recipientUsername == null || recipientUsername.isBlank()) {
+            return 0;
+        }
+
         String finalSubject = (subject == null || subject.isBlank()) ? DEFAULT_SUBJECT : subject.trim();
         String finalBody = (messageBody == null || messageBody.isBlank()) ? DEFAULT_MESSAGE : messageBody.trim();
 
-        for (Student student : recipients) {
-            messageRepository.save(new Message(student, "Coordinator", finalSubject, finalBody));
+        reminderMessageRepository.save(
+                new ReminderMessage(recipientUsername, finalSubject, finalBody, "Coordinator")
+        );
 
-            String target = (student.getEmail() != null && !student.getEmail().isBlank())
-                    ? student.getEmail().trim()
-                    : student.getName();
-            reminderMessageRepository.save(new ReminderMessage(target, finalSubject, finalBody, "Coordinator"));
-
-            if (!"student".equalsIgnoreCase(target)) {
-                reminderMessageRepository.save(new ReminderMessage("student", finalSubject, finalBody, "Coordinator"));
-            }
-        }
-        return recipients.size();
+        return 1;
     }
 
-    public List<Message> getMessagesForStudent(Long studentId) {
-        return messageRepository.findByStudentIdOrderBySentAtDesc(studentId);
+    private String resolveUsername(Student student) {
+        return student != null ? STUDENT_USERNAME : "";
     }
 }
