@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Final Report')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('student', 'report')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Student')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <h1>Final Report</h1>
+            </div>
+
+            <p class="alert alert-success" th:if="${success}" th:text="${success}"></p>
+            <p class="alert alert-error" th:if="${error}" th:text="${error}"></p>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Submission Window</h2>
+                    <span class="badge success" th:if="${open}">Open</span>
+                    <span class="badge danger" th:unless="${open}">Closed</span>
+                </div>
+
+                <p th:if="${deadline == null}" class="muted">
+                    The coordinator has not set a deadline yet. Submissions are closed until a deadline is set.
+                </p>
+                <p th:if="${deadline != null}">
+                    Deadline: <strong th:text="${#temporals.format(deadline, 'MMM d, yyyy h:mm a')}">Dec 10, 2026 11:59 PM</strong>
+                </p>
+                <p class="alert alert-error" th:if="${deadline != null and !open}">
+                    Submissions are closed. The deadline has passed and reports can no longer be uploaded or replaced.
+                </p>
+            </section>
+
+            <section class="card" th:if="${mySubmission != null}">
+                <div class="card-header">
+                    <h2>My Submission</h2>
+                    <span class="badge success">Submitted</span>
+                </div>
+                <p><strong th:text="${mySubmission.originalFilename}">report.pdf</strong>
+                    <span class="muted" th:text="'(' + ${#numbers.formatDecimal(mySubmission.sizeBytes / 1024.0, 1, 0)} + ' KB)'">(120 KB)</span></p>
+                <p class="muted" th:text="'Submitted on ' + ${#temporals.format(mySubmission.submittedAt, 'MMM d, yyyy h:mm a')}">Submitted on</p>
+            </section>
+
+            <section class="card" th:if="${open}">
+                <h2 th:text="${mySubmission == null} ? 'Upload Your Report' : 'Replace Your Report'">Upload Your Report</h2>
+                <form method="post" enctype="multipart/form-data" th:action="@{/student/report}">
+                    <div class="field">
+                        <label for="file">Report (PDF, max 10 MB)</label>
+                        <input type="file" id="file" name="file" accept="application/pdf,.pdf" required>
+                        <p class="hint">You can replace your report any time before the deadline.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button">Submit Report</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

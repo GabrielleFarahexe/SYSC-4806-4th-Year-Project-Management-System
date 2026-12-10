@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Final Reports')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('coordinator', 'reports')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Coordinator')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <h1>Final Reports</h1>
+            </div>
+
+            <p class="alert alert-success" th:if="${success}" th:text="${success}"></p>
+            <p class="alert alert-error" th:if="${error}" th:text="${error}"></p>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Submission Deadline</h2>
+                    <span class="badge success" th:if="${open}">Open</span>
+                    <span class="badge danger" th:unless="${open}">Closed</span>
+                </div>
+
+                <p class="muted" th:if="${deadline == null}">
+                    No deadline is set, so students cannot submit yet.
+                </p>
+                <p th:if="${deadline != null}">
+                    Current deadline: <strong th:text="${#temporals.format(deadline, 'MMM d, yyyy h:mm a')}">Dec 10, 2026 11:59 PM</strong>
+                </p>
+
+                <form method="post" th:action="@{/coordinator/reports/deadline}">
+                    <div class="field">
+                        <label for="deadline" th:text="${deadline == null} ? 'Set deadline' : 'Change deadline'">Set deadline</label>
+                        <input type="datetime-local" id="deadline" name="deadline" required
+                               th:value="${deadline != null} ? (${#temporals.format(deadline, 'yyyy-MM-dd')} + 'T' + ${#temporals.format(deadline, 'HH:mm')})">
+                        <p class="hint">Students can upload until this moment. Choosing a time in the past closes submissions.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button">Save Deadline</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Submitted Reports</h2>
+                <p class="muted" th:if="${#lists.isEmpty(submissions)}">No reports have been submitted yet.</p>
+
+                <table class="table" th:unless="${#lists.isEmpty(submissions)}">
+                    <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">File</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${submissions}">
+                        <td th:text="${s.studentUsername}">student</td>
+                        <td th:text="${s.originalFilename}">report.pdf</td>
+                        <td th:text="${#temporals.format(s.submittedAt, 'MMM d, yyyy h:mm a')}">Dec 9, 2026</td>
+                        <td><a class="button small secondary" th:href="@{/coordinator/reports/{id}/download(id=${s.id})}">Download</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>
